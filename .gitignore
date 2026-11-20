@@ -1,0 +1,13 @@
+# Local system and development files
+.DS_Store
+__pycache__/
+*.py[cod]
+
+# Private rosters and exported backups are never distribution assets.
+rosters/*.txt
+!rosters/Sample.txt
+seat-scramble-backup*.json
+*backup*.zip
+*.zip
+private/
+backups/

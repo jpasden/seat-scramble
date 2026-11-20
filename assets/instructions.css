@@ -1,0 +1,20 @@
+.instructions-page .menu-hint{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:0 28px}
+.instructions-page .menu-hint h1 a{color:inherit;text-decoration:none}
+.back-to-app{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:#173f4c;background:#edf8f6;border:1px solid #76b8b2;border-radius:8px;padding:9px 15px;font-size:14px;font-weight:600;white-space:nowrap}
+.back-to-app:hover{background:#fff}.instructions-page a:focus-visible{outline:3px solid #e9a52e;outline-offset:4px}
+.guide{max-width:1260px;padding:42px 28px 24px;margin:auto;font-size:16px;line-height:1.7}
+.guide [lang="zh-Hans"]{font-family:'PingFang SC','Microsoft YaHei',sans-serif}
+.guide-title{margin-bottom:28px}.guide-eyebrow{font-size:12px;font-weight:650;letter-spacing:1px;color:#527486;margin:0 0 8px}
+.guide-title h2{font-size:36px;line-height:1.3;margin:0 0 10px;letter-spacing:-.8px}.guide-title h2 span{margin-left:12px;letter-spacing:0}.guide-title>p:last-child{margin:0;color:#617786}
+.language-headings,.guide-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.language-headings{font-size:13px;font-weight:700;letter-spacing:.5px;color:#527486;padding:0 28px 10px;gap:56px}
+.guide-pair{background:#fff;border:1px solid #d6e1e9;border-radius:14px;margin-bottom:20px;overflow:hidden}
+.guide-pair>div{padding:26px 28px}.guide-pair>div+div{border-left:1px solid #e0e9ef}
+.first-step{border-top:4px solid #76b8b2}.guide h3{font-size:21px;line-height:1.4;margin:0 0 18px;display:flex;align-items:center;gap:12px}
+.step{display:inline-grid;place-items:center;width:30px;height:30px;flex-shrink:0;background:#e6f3f0;border-radius:50%;font-size:15px;color:#24665e}
+.guide p{margin:0 0 14px}.guide ol,.guide ul{padding-left:23px;margin:0 0 18px}.guide li{margin-bottom:10px}.guide strong{font-weight:650}
+.guide .example-label{font-size:13px;color:#617786;margin-bottom:7px}.guide pre{background:#eef4fa;border:1px solid #d6e1e9;border-radius:8px;padding:15px 18px;margin:0 0 16px;font-size:15px;line-height:1.7}
+.guide .guide-note{font-size:14px;line-height:1.65;background:#edf8f6;border-radius:8px;padding:13px 15px;color:#42616c;margin-bottom:0}
+.guide-footer{text-align:center;padding:12px 0 22px}.guide-footer p{font-size:13px;color:#617786;margin:18px 0 0}
+@media(max-width:650px){.instructions-page .menu-hint{padding:0 14px;gap:8px}.instructions-page .menu-hint h1{font-size:23px}.back-to-app{font-size:12px;padding:7px 9px;gap:5px}.instructions-page .menu-compact .menu-hint h1{font-size:16px}.guide{padding:26px 10px 16px;font-size:14px}.guide-title h2{font-size:28px}.guide-pair>div{padding:17px 12px}.guide h3{font-size:17px;align-items:flex-start;gap:6px}.step{width:23px;height:23px;font-size:12px}.language-headings{padding:0 12px 8px;gap:24px}.guide ol,.guide ul{padding-left:18px}.guide .guide-note{font-size:12px;padding:9px}.guide-title h2 span{margin-left:5px}.guide pre{padding:10px;font-size:13px}}
+@media print{body.instructions-page{padding:0}.instructions-page .menu-shell{position:static}.instructions-page .menu-hint{height:auto;padding:12px 0}.back-to-app{display:none}.guide{padding:12px 0;max-width:none;font-size:11px}.guide-pair{break-inside:avoid}.guide-pair>div{padding:15px}.guide h3{font-size:16px}.guide-title h2{font-size:26px}.guide .guide-note{font-size:11px}}
