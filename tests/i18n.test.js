@@ -25,7 +25,7 @@ test('all linked assets exist and app scripts are outside the root',()=>{
  const root=path.join(__dirname,'..'),html=fs.readFileSync(path.join(root,'index.html'),'utf8');
  for(const [,file] of html.matchAll(/(?:src|href)="([^"]+\.(?:js|css))"/g))assert.ok(fs.existsSync(path.join(root,file)),file);
  assert.equal(fs.readdirSync(root).filter(f=>f.endsWith('.js')).length,0);
- for(const mode of ['Seating','Groups','Spinner'])assert.ok(html.includes(`<option value="${mode}">${mode}</option>`));
+ for(const mode of ['Seating','Groups','Spinner','Order'])assert.ok(html.includes(`<option value="${mode}">${mode}</option>`));
 });
 test('literal validation errors have translations',()=>{
  for(const file of ['app','logic','rules','saved-seating','empty-seats','activities','teacher']){

@@ -89,6 +89,15 @@ nav{flex-wrap:wrap}
 #groupLegend span{background:var(--group-color);padding:4px 8px;border-radius:4px;color:#233d52}
 .classroom-expanded #groupLegend{position:absolute;bottom:2px;left:8px;right:8px;z-index:7;pointer-events:none;margin:0}
 .classroom-expanded[data-mode="Groups"] #roomStatus{bottom:30px;font-size:11px}
+body[data-mode="Order"].order-ready #desks .desk,body[data-mode="Order"].order-running #desks .desk{opacity:.08;transition:opacity .35s}
+body[data-mode="Order"].order-ready #seats .seat,body[data-mode="Order"].order-running #seats .seat,
+body[data-mode="Order"].order-ready #seats .empty-card,body[data-mode="Order"].order-running #seats .empty-card{opacity:0;pointer-events:none;transition:opacity .3s}
+#seats .student.order-card{width:19%;pointer-events:auto;cursor:grab;z-index:2}
+body.busy #seats .student.order-card{pointer-events:none}
+#seats .student.order-card.dragging{z-index:6}
+body[data-mode="Order"] #seats .empty-card,body[data-mode="Order"] #emptyTray{display:none!important}
+.classroom-expanded #board[data-layout="hex4"] .student.order-card{width:19%}
+.order-number{position:absolute;width:2.2%;transform:translateY(-50%);font-size:clamp(15px,2.25cqw,28.75px);font-weight:800;color:#285ba2;text-align:right;pointer-events:none;z-index:3}
 #seats .student.spin-dim{background:#e5e8eb;color:#84909a;border-color:#d6dce1;box-shadow:none}
 #seats .student.spin-lit,#seats .student.spin-winner{background:var(--card-color);color:#233d52;border-color:#276aa6;box-shadow:0 0 0 3px #467faf55,0 0 16px #467faf55;z-index:3}
 #seats .student.spin-winner{animation:winner-pulse 1.7s ease-in-out infinite}

@@ -14,6 +14,19 @@
     const frames=sequence.map((id,i)=>{const x=sequence.length===1?1:i/(sequence.length-1);return {id,at:3000*(.35*x+.65*x*x)};});
     return {winners,frames,duration:3000};
   }
+  function reconcileOrder(previous,seated){
+    const active=new Set(seated),retained=previous.filter(id=>active.has(id));
+    return [...retained,...seated.filter(id=>!retained.includes(id))];
+  }
+  function orderPoint(index,total){
+    const rows=Math.ceil(total/4),column=Math.floor(index/rows),row=index%rows;
+    return {x:166+column*300,y:(row+.5)*800/rows};
+  }
+  function exchangeOrder(order,first,second){
+    const result=[...order],a=result.indexOf(first),b=result.indexOf(second);
+    if(a>=0&&b>=0)[result[a],result[b]]=[result[b],result[a]];
+    return result;
+  }
   const groupKey=groups=>JSON.stringify(groups.map(g=>[...g].sort()).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))));
   function regroup(active,positions,size,previous,rings,distance,seat,timeLimit=450){
     const deadline=Date.now()+timeLimit;
@@ -73,7 +86,6 @@
     const repeat=previousIds.length===active.length&&new Set(previousIds).size===active.length&&active.every(p=>previousIds.includes(p.id))&&previous.every((g,i)=>g.length===(i===previous.length-1?(active.length%size||size):size))&&previous.length===Math.ceil(active.length/size)&&!rules.violations(active,layout,positions).length;
     // Grouping is automatic: reconcile any deliberate manual overrides first.
     if(rules.violations(active,layout,positions).length)positions=rules.solve(active,layout,{});
-    const distributionCost=rules.distributionScorer(layout);
     const geometry=rules.geometry(layout),seat=id=>geometry.seats.get(id);
     // Distance across a tabletop is not walking distance around its edge.
     // Build each hexagon's perimeter in angular order and strongly favor neighbors.
@@ -124,7 +136,6 @@
           const proposal={...next,[person.id]:target.id};if(other)proposal[other.id]=next[person.id];
           if(affected.reduce((n,i)=>n+cost(groups[i],proposal)-cost(groups[i],next),0)>=-.01)continue;
           if(rules.violations(active,layout,proposal).length)continue;
-          if(rules.compare([...rules.avoidanceScore(layout,proposal),distributionCost(proposal)],[...rules.avoidanceScore(layout,next),distributionCost(next)])>0)continue;
           Object.assign(next,proposal);improved=true;break;
         }
       }
@@ -132,5 +143,5 @@
     }
     return {groups,positions:next};
   }
-  const api={spinPlan,group};if(typeof module!=='undefined')module.exports=api;else root.SeatActivities=api;
+  const api={spinPlan,group,reconcileOrder,exchangeOrder,orderPoint};if(typeof module!=='undefined')module.exports=api;else root.SeatActivities=api;
 })(globalThis);

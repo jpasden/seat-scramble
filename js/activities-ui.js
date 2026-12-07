@@ -1,9 +1,26 @@
 'use strict';
 const activityCounts={Groups:2,Spinner:1};
 let spinner=null,spinnerTimer=null,activityContext='';
+let orderedIds=null,orderContext='';
 const spinEffects=new Set();
 function positionSignature(){return JSON.stringify(Object.entries(arrangement().positions).sort(([a],[b])=>a.localeCompare(b)));}
 function modeContext(){return JSON.stringify([$('mode').value,roster()?.id,layout()?.id,positionSignature()]);}
+function orderScope(){return JSON.stringify([roster()?.id,layout()?.id]);}
+const orderPoint=SeatActivities.orderPoint;
+function paintOrderCards(){
+  if($('mode').value!=='Order'||!orderedIds||orderContext!==orderScope())return;
+  const rows=Math.ceil(orderedIds.length/4);
+  $('seats').querySelectorAll('.order-number').forEach(node=>node.remove());
+  orderedIds.forEach((id,index)=>{
+    const card=[...$('seats').querySelectorAll('.student')].find(el=>el.dataset.student===id);if(!card)return;
+    position(card,orderPoint(index,orderedIds.length));card.style.height=Math.min(6.7,90/rows)+'%';
+    card.classList.add('order-card');
+    const badge=document.createElement('span');badge.className='order-number';badge.textContent=String(index+1);
+    badge.setAttribute('aria-hidden','true');position(badge,{x:orderPoint(index,orderedIds.length).x-156,y:orderPoint(index,orderedIds.length).y});
+    card.setAttribute('aria-label',`${index+1}. ${roster().students.find(p=>p.id===id)?.name||''}`);
+    $('seats').append(card,badge);
+  });
+}
 function stopSpin(){
   if(spinnerTimer!==null)clearTimeout(spinnerTimer);spinnerTimer=null;spinner=null;
   document.body.classList.remove('spin-running','spin-reveal');
@@ -20,7 +37,7 @@ function paintActivityCards(){
   const membership=new Map((grouping?.groups||[]).flatMap((members,i)=>members.map(id=>[id,i])));
   $('seats').querySelectorAll('.student').forEach(card=>{
     const id=card.dataset.student;card.dataset.baseAriaLabel ||= card.getAttribute('aria-label');card.setAttribute('aria-label',card.dataset.baseAriaLabel);card.classList.remove('spin-dim','spin-lit','spin-winner','spin-trail-near','spin-trail-far','grouped');
-    card.querySelector('.group-number')?.remove();
+    card.querySelector('.group-number,.order-number')?.remove();
     card.style.setProperty('--card-color',studentColor(roster().id,id));
     if(membership.has(id)){
       const index=membership.get(id);card.setAttribute('aria-label',`${card.dataset.baseAriaLabel}, group ${index+1}`);card.classList.add('grouped');card.style.setProperty('--card-color',groupColor(index));
@@ -38,24 +55,28 @@ function paintActivityCards(){
   if(grouping)grouping.groups.forEach((members,i)=>{
     const item=document.createElement('span');item.style.setProperty('--group-color',groupColor(i));item.textContent=`Group ${i+1}: ${members.length}`;legend.append(item);
   });
+  paintOrderCards();
 }
 function syncActivities(){
   const context=modeContext();
   if(context!==activityContext){stopSpin();activityContext=context;}
+  if(orderContext!==orderScope())orderedIds=null;
+  else if(orderedIds)orderedIds=SeatActivities.reconcileOrder(orderedIds,Object.keys(arrangement().positions));
   const mode=$('mode').value,a=arrangement(),count=Object.keys(a.positions).length;
   document.body.dataset.mode=mode;
-  $('activityCountLabel').hidden=mode==='Seating';
+  document.body.classList.toggle('order-ready',mode==='Order'&&!!orderedIds);
+  $('activityCountLabel').hidden=mode==='Seating'||mode==='Order';
   if(mode!=='Seating'){
     const select=$('activityCount');select.replaceChildren();
-    for(let i=mode==='Groups'?2:1;i<=(mode==='Groups'?12:10);i++){
+    if(mode!=='Order')for(let i=mode==='Groups'?2:1;i<=(mode==='Groups'?12:10);i++){
       const option=new Option(String(i),String(i));if(mode==='Spinner'&&i>count)option.disabled=true;select.add(option);
     }
-    select.value=String(activityCounts[mode]);select.disabled=busy||!!spinner?.running;
+    select.value=String(activityCounts[mode]||'');select.disabled=busy||!!spinner?.running;
     const caption=mode==='Groups'?'Students per group':'Students to select';
     $('activityCountCaption').textContent=caption;select.setAttribute('aria-label',caption);
-    $('assign').textContent=mode==='Groups'?'Group!':'Spin!';
+    $('assign').textContent=mode==='Groups'?'Group!':mode==='Spinner'?'Spin!':'Order!';
     const reason=!a.assigned||!count?'Assign seats in Seating mode first.':mode==='Spinner'&&activityCounts.Spinner>count?`Only ${count} students are seated. Choose a smaller number.`:busy?'Arranging groups…':'';
-    $('assign').disabled=!!reason;$('reason').textContent=reason||(mode==='Groups'?'Nearby seats. Matching colors.':'A three-second spin. Who will it be?');
+    $('assign').disabled=!!reason;$('reason').textContent=reason||(mode==='Groups'?'Nearby seats. Matching colors.':mode==='Spinner'?'A three-second spin. Who will it be?':'Shuffle names into a numbered list.');
     $('assignWrapper').title=reason||$('reason').textContent;$('assignWrapper').setAttribute('aria-label',reason||$('assign').textContent);
   }
   paintActivityCards();fitStudentNames();
@@ -63,7 +84,7 @@ function syncActivities(){
 $('activityCount').onchange=()=>{
   activityCounts[$('mode').value]=Number($('activityCount').value);syncActivities();
 };
-$('mode').onchange=()=>{stopSpin();$('roomStatus').textContent='';render();};
+$('mode').onchange=()=>{stopSpin();orderedIds=null;orderContext='';document.body.classList.remove('order-ready','order-running');$('roomStatus').textContent='';render();};
 function setGroupBusy(value){
   busy=value;document.body.classList.toggle('busy',value);
   document.querySelectorAll('nav input,nav select,nav button').forEach(el=>el.disabled=value);
@@ -72,6 +93,7 @@ function setGroupBusy(value){
 async function runActivity(){
   if(busy||!arrangement().assigned||!Object.keys(arrangement().positions).length)return;
   if($('mode').value==='Spinner')return runSpin();
+  if($('mode').value==='Order')return runOrder();
   if($('mode').value!=='Groups')return;
   stopSpin();const a=arrangement(),l=layout(),c=roster(),before={...a.positions};
   setGroupBusy(true);
@@ -91,6 +113,60 @@ async function runActivity(){
     const sizes=result.groups.map(g=>g.length).join(', ');
     $('roomStatus').textContent=`${result.groups.length} groups · sizes: ${sizes}${result.regrouped?(result.changed?' · New groups; seats unchanged.':' · No different nearby grouping found; seats unchanged.'):''}`;
   }catch(error){seatingProblem(error.message);}finally{setGroupBusy(false);}
+}
+async function runOrder(){
+  const ids=Object.keys(arrangement().positions),previous=orderedIds,previousContext=orderContext;
+  let next=SeatLogic.shuffle(ids);
+  if(ids.length>1&&previous&&next.every((id,i)=>id===previous[i]))next=[...next.slice(1),next[0]];
+  const starts=new Map(ids.map(id=>[id,previous&&previousContext===orderScope()?orderPoint(previous.indexOf(id),ids.length):displayPoint(layout().seats.find(s=>s.id===arrangement().positions[id]))]));
+  orderedIds=null;orderContext='';document.body.classList.remove('order-ready');document.body.classList.add('order-running','busy');
+  $('seats').querySelectorAll('.order-number').forEach(node=>node.remove());
+  busy=true;$('assign').disabled=true;document.querySelectorAll('nav input,nav select,nav button').forEach(el=>el.disabled=true);
+  try{
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      const animation=ScrambleAnimations.choose(state.scrambleMode,lastScrambleAnimation);lastScrambleAnimation=animation;
+      const box=$('board').getBoundingClientRect(),cards=SeatLogic.shuffle([...$('seats').querySelectorAll('.student')]);
+      const motions=cards.map((el,index)=>{
+        const target=orderPoint(next.indexOf(el.dataset.student),ids.length),from=starts.get(el.dataset.student);
+        el.style.left=target.x/12+'%';el.style.top=target.y/8+'%';el.style.height=Math.min(6.7,90/Math.ceil(ids.length/4))+'%';el.classList.add('order-card');
+        return {el,from,target,plan:ScrambleAnimations.plan(animation,from,target,index,cards.length)};
+      });
+      const effect=animation==='explosion'?ScrambleExplosion.start($('board')):
+        animation==='teleport'?ScrambleTeleport.start($('board'),motions):
+        ScrambleFantasy.modes.includes(animation)?ScrambleFantasy.start($('board'),motions,animation):null;
+      try{
+        await Promise.all(motions.map(({el,target,plan})=>
+          el.animate(ScrambleAnimations.keyframes(plan.points,target,box),{duration:plan.duration,easing:plan.easing}).finished.catch(()=>{})));
+        await effect?.finished;
+      }finally{effect?.cancel();}
+    }
+    orderedIds=next;orderContext=orderScope();$('roomStatus').textContent=`${next.length} students in random order.`;
+  }finally{
+    busy=false;document.body.classList.remove('busy','order-running');
+    document.querySelectorAll('nav input,nav select,nav button').forEach(el=>el.disabled=false);render();
+  }
+}
+async function swapOrder(first,second,origins=null){
+  if(busy||!orderedIds||orderContext!==orderScope())return;
+  if(!second||first===second){render();return;}
+  if(!orderedIds.includes(first)||!orderedIds.includes(second))return;
+  const starts=origins||new Map([...$('seats').querySelectorAll('.student')].map(el=>[el.dataset.student,el.getBoundingClientRect()]));
+  orderedIds=SeatActivities.exchangeOrder(orderedIds,first,second);
+  busy=true;document.body.classList.add('busy');render();
+  const controls=[...document.querySelectorAll('nav input,nav select,nav button')];
+  controls.forEach(el=>el.disabled=true);
+  try{
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      await Promise.all([...$('seats').querySelectorAll('.student')].map(el=>{
+        const from=starts.get(el.dataset.student),to=el.getBoundingClientRect();if(!from)return;
+        const dx=from.left-to.left,dy=from.top-to.top;if(Math.hypot(dx,dy)<1)return;
+        return el.animate([{translate:`${dx}px ${dy}px`},{translate:'0 0'}],{duration:300,easing:'cubic-bezier(.2,.8,.25,1)'}).finished.catch(()=>{});
+      }));
+    }
+  }finally{
+    busy=false;document.body.classList.remove('busy');controls.forEach(el=>el.disabled=false);
+    render();focusStudent(first);
+  }
 }
 function celebrateWinners(ids){
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;

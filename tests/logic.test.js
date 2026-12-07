@@ -6,7 +6,7 @@ const {assign,parseRoster,validateLayouts}=require('../js/logic.js');
 test('every student moves, with full rooms and vacancies',()=>{for(let capacity=2;capacity<=40;capacity++){const seats=Array.from({length:capacity},(_,i)=>'seat'+i);for(const count of [1,capacity-1,capacity]){const people=Array.from({length:count},(_,i)=>'person'+i);let old={};for(let n=0;n<20;n++){const next=assign(people,seats,old);assert.equal(Object.keys(next).length,count);assert.equal(new Set(Object.values(next)).size,count);for(const p of people)assert.notEqual(next[p],old[p]);old=next;}}}});
 test('impossible assignments give a clear error',()=>{assert.throws(()=>assign(['a','b'],['1']),/more students/);assert.throws(()=>assign(['a'],['1'],{a:'1'}),/No different seat/);});
 test('rosters handle BOM, CRLF, Unicode, duplicates and blanks',()=>{const c=parseRoster('\uFEFF张伟\r\n\r\n Alex \r\nAlex\n','Class');assert.deepEqual(c.students.map(s=>s.name),['张伟','Alex','Alex']);assert.equal(new Set(c.students.map(s=>s.id)).size,3);assert.throws(()=>parseRoster(' \n','Empty'),/no names/);});
-test('all bundled layouts validate; malformed coordinates are rejected',()=>{const context={window:{}};vm.runInNewContext(fs.readFileSync(require.resolve('../data/layouts.js'),'utf8'),context);const layouts=JSON.parse(JSON.stringify(context.window.SEAT_LAYOUTS));validateLayouts(layouts);assert.deepEqual(layouts.map(l=>l.seats.length),[24,32,36,32,36,36]);layouts[0].seats[0].x=-2;assert.throws(()=>validateLayouts(layouts),/positions/);});
+test('all bundled layouts validate; malformed coordinates are rejected',()=>{const context={window:{}};vm.runInNewContext(fs.readFileSync(require.resolve('../data/layouts.js'),'utf8'),context);const layouts=JSON.parse(JSON.stringify(context.window.SEAT_LAYOUTS));validateLayouts(layouts);assert.deepEqual(layouts.map(l=>l.seats.length),[24,32,36,32,36,36,36]);layouts[0].seats[0].x=-2;assert.throws(()=>validateLayouts(layouts),/positions/);});
 test('hexagon vacancies favor table 1 then table 2, without repeat seats',()=>{
   const {assignmentSeats}=require('../js/logic.js');
   const context={window:{}};vm.runInNewContext(fs.readFileSync(require.resolve('../data/layouts.js'),'utf8'),context);
@@ -102,4 +102,35 @@ test('six desk groups use tall rectangles in three columns and two rows with cle
     assert.equal(seats.filter(s=>s.x<d.x).length,3);assert.equal(seats.filter(s=>s.x>d.x).length,3);
   });
   for(let i=0;i<36;i++)for(let j=i+1;j<36;j++)assert.ok(Math.abs(layout.seats[i].x-layout.seats[j].x)>=144||Math.abs(layout.seats[i].y-layout.seats[j].y)>=54);
+});
+test('Square X12 has nine tall tables with two seats on each side',()=>{
+  const ctx={window:{}};vm.runInNewContext(fs.readFileSync(require.resolve('../data/layouts.js'),'utf8'),ctx);
+  const layout=JSON.parse(JSON.stringify(ctx.window.SEAT_LAYOUTS.find(l=>l.id==='square12')));
+  validateLayouts([layout]);assert.equal(layout.desks.length,9);assert.equal(layout.seats.length,36);
+  assert.equal(new Set(layout.desks.map(d=>d.x)).size,3);
+  assert.equal(new Set(layout.desks.map(d=>d.y)).size,3);
+  layout.desks.forEach((desk,i)=>{
+    assert.ok(desk.height>desk.width);
+    const seats=layout.seats.filter(s=>s.id.startsWith(`t${i+1}s`));
+    assert.equal(seats.length,4);
+    assert.equal(seats.filter(s=>s.x<desk.x-desk.width/2).length,2);
+    assert.equal(seats.filter(s=>s.x>desk.x+desk.width/2).length,2);
+    assert.ok(seats.every(s=>s.y>desk.y-desk.height/2&&s.y<desk.y+desk.height/2));
+  });
+  for(let i=0;i<36;i++)for(let j=i+1;j<36;j++)
+    assert.ok(Math.abs(layout.seats[i].x-layout.seats[j].x)>=144||Math.abs(layout.seats[i].y-layout.seats[j].y)>=54);
+});
+test('tall table seat numbers run down the left then right side of each group',()=>{
+  const {displaySeatNumbers}=require('../js/logic.js'),ctx={window:{}};
+  vm.runInNewContext(fs.readFileSync(require.resolve('../data/layouts.js'),'utf8'),ctx);
+  const layouts=JSON.parse(JSON.stringify(ctx.window.SEAT_LAYOUTS));
+  const six=displaySeatNumbers(layouts.find(l=>l.id==='deskGroups6'));
+  assert.deepEqual([...six.entries()].sort((a,b)=>a[1]-b[1]).slice(0,12).map(([id])=>id),
+    ['t1s6','t1s5','t1s4','t1s1','t1s2','t1s3','t2s6','t2s5','t2s4','t2s1','t2s2','t2s3']);
+  const square=displaySeatNumbers(layouts.find(l=>l.id==='square12'));
+  assert.deepEqual([...square.entries()].sort((a,b)=>a[1]-b[1]).slice(0,8).map(([id])=>id),
+    ['t1s4','t1s3','t1s1','t1s2','t2s4','t2s3','t2s1','t2s2']);
+  assert.equal(square.get('t4s4'),13);
+  const hex=layouts.find(l=>l.id==='hex4');
+  assert.deepEqual([...displaySeatNumbers(hex)],hex.seats.map((seat,i)=>[seat.id,i+1]));
 });

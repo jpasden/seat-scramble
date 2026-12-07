@@ -61,5 +61,14 @@ window.SEAT_LAYOUTS = (() => {
     doubleSeats.push({id:`r${r+1}c${c+1}`,x,y});
   }
   result.push({id:'doubleColumns3',name:'3 Double Columns',kind:'columns',desks:doubleDesks,seats:doubleSeats});
+  const squareDesks=[],squareSeats=[];
+  for(let i=0;i<9;i++){
+    const x=200+(i%3)*400,y=140+Math.floor(i/3)*250;
+    squareDesks.push({x,y,width:90,height:120,shape:'rectangle',label:String(i+1)});
+    // Two stacked seats on each long side; the short ends stay clear.
+    [[120,-35],[120,35],[-120,35],[-120,-35]].forEach(([dx,dy],j)=>
+      squareSeats.push({id:`t${i+1}s${j+1}`,x:x+dx,y:y+dy}));
+  }
+  result.push({id:'square12',name:'Square X12',desks:squareDesks,seats:squareSeats});
   return result;
 })();

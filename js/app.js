@@ -45,6 +45,7 @@ function updatePresentationGeometry(){
   $('seats').querySelectorAll('.student').forEach(el=>{
     const seat=l.seats.find(s=>s.id===a.positions[el.dataset.student]);if(seat)position(el,seat);
   });
+  if(typeof paintOrderCards==='function')paintOrderCards();
 }
 function fitStudentNames(){
   for(const card of $('seats').querySelectorAll('.student')){
@@ -126,6 +127,8 @@ loadProjectRosters();
 // imported layouts or changing the selected/default layout.
 if(!state.layouts.some(l=>l.id==='doubleColumns3')&&state.layouts.length<50)
   state.layouts.push(structuredClone(window.SEAT_LAYOUTS.find(l=>l.id==='doubleColumns3')));
+if(!state.layouts.some(l=>l.id==='square12')&&state.layouts.length<50)
+  state.layouts.push(structuredClone(window.SEAT_LAYOUTS.find(l=>l.id==='square12')));
 // Retire the trapezoid option and make its replacement available to saved profiles.
 state.layouts=state.layouts.filter(l=>l.id!=='trap6');
 if(!state.layouts.some(l=>l.id==='deskGroups6')&&state.layouts.length<50)
@@ -164,7 +167,7 @@ function options(){$('scrambleMode').value=ScrambleAnimations.normalize(state.sc
 function position(el,p){const point=displayPoint(p);el.style.left=point.x/12+'%';el.style.top=point.y/8+'%';}
 function render(){
   if(typeof cancelEmptyDrag==='function')cancelEmptyDrag();
-  const c=roster(),l=layout(),a=arrangement(),limboIds=allLimbo(a),seating=$('mode').value==='Seating';selected=null;
+  const c=roster(),l=layout(),a=arrangement(),limboIds=allLimbo(a),seatNumbers=l?SeatLogic.displaySeatNumbers(l):null,seating=$('mode').value==='Seating';selected=null;
   $('seating').hidden=false;$('placeholder').hidden=true;
   document.querySelector('.action').hidden=false;
   $('classInfo').textContent=c?`${c.name} · ${c.students.length} students`:'A fresh perspective for every class.';
@@ -175,8 +178,8 @@ function render(){
   $('expandRoom').disabled=busy;
   if(typeof refreshSavedSeating==='function')refreshSavedSeating();
   $('empty').hidden=!!l;$('desks').replaceChildren();$('seats').replaceChildren();$('limbo').replaceChildren();
-  if(l){for(const d of l.desks){const el=document.createElement('div');el.className='desk '+d.shape;el.textContent=d.label||'';position(el,d);el.style.width=d.width/12+'%';el.style.height=d.height/8+'%';$('desks').append(el);}l.seats.forEach((s,i)=>{const el=document.createElement('div');el.className='seat';el.dataset.seat=s.id;el.textContent=i+1;position(el,s);$('seats').append(el);});}
-  if(c&&l&&(a.assigned||limboIds.length||Object.keys(a.positions).length)){for(const p of c.students){const limbo=limboIds.includes(p.id),temporary=(a.autoLimbo||[]).includes(p.id),s=l.seats.find(s=>s.id===a.positions[p.id]);if(!limbo&&!s)continue;const el=document.createElement('button');el.className='student';el.style.setProperty('--card-color',studentColor(c.id,p.id));el.dataset.student=p.id;const label=document.createElement('span');label.className='student-name';label.textContent=p.name;el.append(label);el.title=limbo?(temporary?'Temporary overflow: rotates on the next scramble. Click to return if a seat is free.':'Manually set aside: stays in Limbo until you return them. Click to return to a free seat.'):'Click to move to limbo; drag onto another name to swap';el.setAttribute('aria-label',`${p.name}, ${limbo?'in limbo':`seat ${l.seats.indexOf(s)+1}`}`);if(s)position(el,s);el.onclick=()=>{if(!busy)toggleLimbo(p.id);};el.onkeydown=e=>{if(e.code==='Space'&&!limbo){e.preventDefault();if(busy)return;if(selected&&selected!==p.id){swap(selected,p.id);}else{selected=selected===p.id?null:p.id;document.querySelectorAll('.student').forEach(n=>n.classList.toggle('selected',n.dataset.student===selected));}}};if(!limbo)drag(el,p.id);(limbo?$('limbo'):$('seats')).append(el);
+  if(l){for(const d of l.desks){const el=document.createElement('div');el.className='desk '+d.shape;el.textContent=d.label||'';position(el,d);el.style.width=d.width/12+'%';el.style.height=d.height/8+'%';$('desks').append(el);}l.seats.forEach((s,i)=>{const el=document.createElement('div');el.className='seat';el.dataset.seat=s.id;el.textContent=seatNumbers.get(s.id);position(el,s);$('seats').append(el);});}
+  if(c&&l&&(a.assigned||limboIds.length||Object.keys(a.positions).length)){for(const p of c.students){const limbo=limboIds.includes(p.id),temporary=(a.autoLimbo||[]).includes(p.id),s=l.seats.find(s=>s.id===a.positions[p.id]);if(!limbo&&!s)continue;const el=document.createElement('button');el.className='student';el.style.setProperty('--card-color',studentColor(c.id,p.id));el.dataset.student=p.id;const label=document.createElement('span');label.className='student-name';label.textContent=p.name;el.append(label);el.title=limbo?(temporary?'Temporary overflow: rotates on the next scramble. Click to return if a seat is free.':'Manually set aside: stays in Limbo until you return them. Click to return to a free seat.'):'Click to move to limbo; drag onto another name to swap';el.setAttribute('aria-label',`${p.name}, ${limbo?'in limbo':`seat ${seatNumbers.get(s.id)}`}`);if(s)position(el,s);el.onclick=()=>{if(!busy)toggleLimbo(p.id);};el.onkeydown=e=>{if(e.code==='Space'&&!limbo){e.preventDefault();if(busy)return;if(selected&&selected!==p.id){swap(selected,p.id);}else{selected=selected===p.id?null:p.id;document.querySelectorAll('.student').forEach(n=>n.classList.toggle('selected',n.dataset.student===selected));}}};if(!limbo)drag(el,p.id);(limbo?$('limbo'):$('seats')).append(el);
       if(temporary){
         const pin=document.createElement('button');pin.className='pin-limbo';pin.textContent='Keep in Limbo';
         pin.setAttribute('aria-label',`Keep ${p.name} in Limbo during scrambles`);pin.disabled=busy;
@@ -256,6 +259,7 @@ async function toggleLimbo(id){
   }
 }
 function swap(first,second){
+  if($('mode').value==='Order'&&typeof swapOrder==='function')return swapOrder(first,second);
   const a=arrangement();if(!a.positions[first]||!a.positions[second])return;
   return moveStudent(first,a.positions[second]);
 }
@@ -312,6 +316,11 @@ function drag(el,id){
       if(!moved)return;
       el.onclick=null;
       const target=targetAt(ev.clientX,ev.clientY);
+      if($('mode').value==='Order'){
+        const origins=new Map([...$('seats').querySelectorAll('.student')].map(card=>[card.dataset.student,card.getBoundingClientRect()]));
+        el.classList.remove('dragging');el.style.translate='';
+        return swapOrder(id,target?.dataset.student,origins);
+      }
       const seatId=target?.dataset.seat||arrangement().positions[target?.dataset.student]||arrangement().positions[id];
       const origins=new Map([...$('seats').querySelectorAll('.student')].map(card=>[card.dataset.student,card.getBoundingClientRect()]));
       el.classList.remove('dragging');el.style.translate='';

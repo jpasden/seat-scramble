@@ -1,15 +1,15 @@
 'use strict';
 let activeEmptyDrag=null;
 function cancelEmptyDrag(){activeEmptyDrag?.();}
-function emptyInteractionBlocked(){return busy||document.body.classList.contains('spin-running');}
+function emptyInteractionBlocked(){return busy||$('mode').value==='Order'||document.body.classList.contains('spin-running');}
 function renderEmptySeats(){
-  const l=layout(),a=arrangement();
-  $('emptySupply').disabled=!l||!roster()||busy;
+  const l=layout(),a=arrangement(),seatNumbers=l?SeatLogic.displaySeatNumbers(l):null;
+  $('emptySupply').disabled=!l||!roster()||busy||$('mode').value==='Order';
   if(!l)return;
   for(const id of a.blockedSeats||[]){
     const seat=l.seats.find(s=>s.id===id);if(!seat)continue;
     const card=document.createElement('button');card.className='empty-card';card.dataset.seat=id;card.textContent='Empty';
-    card.setAttribute('aria-label',`Reserved Empty seat ${l.seats.indexOf(seat)+1}. Click to release.`);
+    card.setAttribute('aria-label',`Reserved Empty seat ${seatNumbers.get(seat.id)}. Click to release.`);
     card.title='Drag to move or swap with a student. Click to release this seat.';
     position(card,seat);card.onclick=()=>{if(!card.suppressClick)releaseEmptySeat(card,id);};
     bindEmptyDrag(card,id);$('seats').append(card);

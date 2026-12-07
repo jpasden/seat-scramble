@@ -15,6 +15,28 @@
     next[studentId]=seatId;
     return next;
   }
+  function displaySeatNumbers(layout){
+    const original=new Map(layout.seats.map((seat,index)=>[seat.id,index+1]));
+    if(!layout.desks.length||!layout.desks.every(d=>d.shape==='rectangle'&&d.height>d.width))return original;
+    const groups=layout.desks.map((desk,index)=>({desk,index,seats:[]}));
+    for(const seat of layout.seats){
+      const numbered=/^t(\d+)s/.exec(seat.id),index=numbered&&Number(numbered[1])-1;
+      const group=groups[index]||groups.reduce((best,item)=>
+        Math.hypot(item.desk.x-seat.x,item.desk.y-seat.y)<Math.hypot(best.desk.x-seat.x,best.desk.y-seat.y)?item:best);
+      group.seats.push(seat);
+    }
+    if(groups.some(({desk,seats})=>{
+      const left=seats.filter(s=>s.x<desk.x),right=seats.filter(s=>s.x>desk.x);
+      return ![4,6].includes(seats.length)||left.length!==right.length||left.length*2!==seats.length;
+    }))return original;
+    const numbers=new Map(),ordered=[...groups].sort((a,b)=>a.desk.y-b.desk.y||a.desk.x-b.desk.x);
+    for(const {desk,seats} of ordered){
+      const byHeight=(a,b)=>a.y-b.y||a.x-b.x;
+      for(const seat of [...seats.filter(s=>s.x<desk.x).sort(byHeight),...seats.filter(s=>s.x>desk.x).sort(byHeight)])
+        numbers.set(seat.id,numbers.size+1);
+    }
+    return numbers;
+  }
   function assignmentSeats(layout, studentCount){
     const vacantCount=Math.max(0,layout.seats.length-studentCount);
     if(layout.id==='columns6'||layout.kind==='columns'){
@@ -51,5 +73,5 @@
     return {id:globalThis.crypto.randomUUID(),name,students:names.map(name=>({id:globalThis.crypto.randomUUID(),name}))};
   }
   function validateLayouts(data){if(!Array.isArray(data)||!data.length||data.length>50)throw Error('Layouts must be a nonempty JSON array (up to 50 layouts).');const ids=new Set();for(const l of data){if(!l||typeof l.id!=='string'||!l.id||ids.has(l.id)||typeof l.name!=='string'||!l.name||!Array.isArray(l.seats)||!l.seats.length||l.seats.length>500||!Array.isArray(l.desks)||l.desks.length>500)throw Error('Each layout needs a unique id, name, seats and desks.');ids.add(l.id);const seatIds=new Set();for(const s of l.seats){if(!s||typeof s.id!=='string'||!s.id||seatIds.has(s.id)||!Number.isFinite(s.x)||!Number.isFinite(s.y)||s.x<72||s.x>1128||s.y<27||s.y>773)throw Error('Seat IDs must be unique and positions must fit the 1200 × 800 canvas.');seatIds.add(s.id);}for(const d of l.desks){if(!d||!['hexagon','rectangle','trapezoid','semihexagon'].includes(d.shape)||![d.x,d.y,d.width,d.height].every(Number.isFinite)||d.width<=0||d.height<=0||d.x-d.width/2<0||d.x+d.width/2>1200||d.y-d.height/2<0||d.y+d.height/2>800)throw Error('A desk has an invalid shape, size or position.');}}return data;}
-  const api={shuffle,assign,moveToSeat,assignmentSeats,cleanName,previewRoster,parseRoster,validateLayouts};if(typeof module!=='undefined')module.exports=api;else root.SeatLogic=api;
+  const api={shuffle,assign,moveToSeat,displaySeatNumbers,assignmentSeats,cleanName,previewRoster,parseRoster,validateLayouts};if(typeof module!=='undefined')module.exports=api;else root.SeatLogic=api;
 })(globalThis);

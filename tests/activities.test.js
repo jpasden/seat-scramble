@@ -106,6 +106,40 @@ test('only one group reports no alternative; changed requirements reconcile seat
   assert.deepEqual(Rules.violations(roster,layout,repaired.positions),[]);
   assert.notEqual(repaired.regrouped,true);
 });
+test('grouping uses normally vacant seats to bring a trio onto one table',()=>{
+  const layout={...layouts[0],distribution:'even'},roster=people(3);
+  const positions={p0:'t1s2',p1:'t1s3',p2:'t2s2'};
+  const result=Activities.group(roster,layout,positions,3);
+  assert.equal(result.groups.length,1);
+  assert.equal(new Set(Object.values(result.positions).map(id=>id.match(/^t\d+/)[0])).size,1);
+  assert.deepEqual(Rules.violations(roster,layout,result.positions),[]);
+});
+test('a trio can use a front-facing rectangle seat left empty by normal filling',()=>{
+  const base=layouts.find(l=>l.id==='rect4'),allowed=new Set(['t1s1','t1s3','t1s4','t2s3']);
+  const layout={...base,distribution:'even',blockedSeats:base.seats.map(s=>s.id).filter(id=>!allowed.has(id))};
+  const roster=people(3),positions={p0:'t1s3',p1:'t1s4',p2:'t2s3'};
+  const result=Activities.group(roster,layout,positions,3);
+  assert.equal(result.positions.p2,'t1s1');
+  assert.deepEqual(Rules.violations(roster,layout,result.positions),[]);
+});
+test('Order swaps list positions and reconciles Limbo without changing seats',()=>{
+  const positions={a:'t1s1',b:'t1s2',c:'t2s1'};
+  const order=['b','c','a'];
+  assert.deepEqual(Activities.exchangeOrder(order,'b','a'),['a','c','b']);
+  assert.deepEqual(order,['b','c','a']);
+  assert.deepEqual(Activities.reconcileOrder(order,['a','c']),['c','a']);
+  assert.deepEqual(Activities.reconcileOrder(['c','a'],['a','c','b']),['c','a','b']);
+  assert.deepEqual(positions,{a:'t1s1',b:'t1s2',c:'t2s1'});
+});
+test('Order fills each display column from top to bottom',()=>{
+  const points=Array.from({length:25},(_,i)=>Activities.orderPoint(i,25));
+  assert.ok(points.slice(0,7).every(p=>p.x===166));
+  assert.ok(points.slice(7,14).every(p=>p.x===466));
+  assert.ok(points.slice(14,21).every(p=>p.x===766));
+  assert.ok(points.slice(21).every(p=>p.x===1066));
+  assert.ok(points.slice(0,7).every((p,i)=>i===0||p.y>points[i-1].y));
+  assert.equal(points[7].y,points[0].y);
+});
 
 test('hexagon trios cycle through three splits while a three-student table stays together',()=>{
   const layout=layouts[0],roster=people(21);
