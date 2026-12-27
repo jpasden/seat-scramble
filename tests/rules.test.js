@@ -21,6 +21,16 @@ test('matching X groups occupy different tables and re-scramble changes every se
     for(const p of people)assert.notEqual(next[p.id],old[p.id]);old=next;
   }
 });
+test('a full valid table layout still changes every seat when search runs out of time',()=>{
+  const people=Array.from({length:24},(_,i)=>person('p'+i,{apart:i%6===0?1:i%6===1&&i<19?2:i%6===2&&i<20?3:0}));
+  const layout={...hex,distribution:'front',avoidance:['table:3','table:4']};
+  const previous=Object.fromEntries(people.map((p,i)=>[p.id,hex.seats[i].id]));
+  assert.deepEqual(Rules.violations(people,layout,previous),[]);
+  const next=Rules.solve(people,layout,previous,{maxNodes:0});
+  assert.deepEqual(Rules.violations(people,layout,next),[]);
+  assert.equal(new Set(Object.values(next)).size,24);
+  for(const p of people)assert.notEqual(next[p.id],previous[p.id]);
+});
 test('columns reject horizontal, vertical and diagonal neighbors',()=>{
   const people=[person('A',{apart:1}),person('B',{apart:1})];
   for(const seat of ['r1c2','r2c1','r2c2'])assert.ok(Rules.violations(people,columns,{A:'r1c1',B:seat}).length);

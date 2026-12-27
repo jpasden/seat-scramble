@@ -31,16 +31,43 @@ function groupColor(index){
   // DVNR pastels for the first eleven groups; distinct numbers remain the primary key.
   return CARD_COLORS[index]||`hsl(${(index*137.508)%360} 65% 80%)`;
 }
+function paintGroupCards(){
+  const a=arrangement(),grouping=$('mode').value==='Groups'?a.grouping:null;
+  const clustered=!!grouping&&roster()?.keepSeatsWhenGrouping===false;
+  document.body.classList.toggle('group-clustered',clustered);
+  $('seats').querySelectorAll('.seat,.empty-card').forEach(el=>el.inert=clustered);
+  const panels=$('groupPanels');panels.replaceChildren();
+  if(!clustered){$('board').style.minHeight='';return;}
+  const count=grouping.groups.length,mobile=matchMedia('(max-width:650px)').matches;
+  const columns=mobile?(count===1?1:2):count===1?1:count<=2?2:count<=6?3:4,rows=Math.ceil(count/columns);
+  $('board').style.minHeight=mobile?`${rows*260}px`:'';
+  grouping.groups.forEach((group,i)=>{
+    const members=group.filter(id=>a.positions[id]);
+    const panel=document.createElement('div');panel.className='group-panel';
+    panel.style.left=(i%columns*100/columns+.6)+'%';panel.style.top=(Math.floor(i/columns)*100/rows+1)+'%';
+    panel.style.width=(100/columns-1.2)+'%';panel.style.height=(100/rows-2)+'%';
+    panel.style.setProperty('--group-color',groupColor(i));
+    const title=document.createElement('strong');title.textContent=`Group ${i+1} · ${members.length}`;panel.append(title);panels.append(panel);
+    members.forEach((id,index)=>{
+      const card=[...$('seats').querySelectorAll('.student')].find(el=>el.dataset.student===id);
+      if(!card)return;
+      position(card,GroupState.point(i,index,count,members.length,columns));card.classList.add('group-card');
+      card.title='Drag onto another name to exchange groups; click to move to Limbo';
+    });
+  });
+}
 function paintActivityCards(){
   const a=arrangement(),mode=$('mode').value;
-  const grouping=mode==='Groups'&&a.grouping?.signature===positionSignature()?a.grouping:null;
-  const membership=new Map((grouping?.groups||[]).flatMap((members,i)=>members.map(id=>[id,i])));
+  const grouping=mode==='Groups'?a.grouping:null;
+  const clustered=!!grouping&&roster()?.keepSeatsWhenGrouping===false;
+  const membership=GroupState.membership(grouping);
   $('seats').querySelectorAll('.student').forEach(card=>{
     const id=card.dataset.student;card.dataset.baseAriaLabel ||= card.getAttribute('aria-label');card.setAttribute('aria-label',card.dataset.baseAriaLabel);card.classList.remove('spin-dim','spin-lit','spin-winner','spin-trail-near','spin-trail-far','grouped');
     card.querySelector('.group-number,.order-number')?.remove();
     card.style.setProperty('--card-color',studentColor(roster().id,id));
     if(membership.has(id)){
-      const index=membership.get(id);card.setAttribute('aria-label',`${card.dataset.baseAriaLabel}, group ${index+1}`);card.classList.add('grouped');card.style.setProperty('--card-color',groupColor(index));
+      const index=membership.get(id),label=clustered?roster().students.find(p=>p.id===id)?.name:card.dataset.baseAriaLabel;
+      card.setAttribute('aria-label',`${label}, group ${index+1}`);card.classList.add('grouped');card.style.setProperty('--card-color',groupColor(index));
       const badge=document.createElement('span');badge.className='group-number';badge.textContent=index+1;badge.setAttribute('aria-label',`Group ${index+1}`);card.append(badge);
     }
     if(mode==='Spinner'&&spinner){
@@ -53,9 +80,10 @@ function paintActivityCards(){
   });
   const legend=$('groupLegend');legend.replaceChildren();legend.hidden=!grouping;
   if(grouping)grouping.groups.forEach((members,i)=>{
-    const item=document.createElement('span');item.style.setProperty('--group-color',groupColor(i));item.textContent=`Group ${i+1}: ${members.length}`;legend.append(item);
+    const item=document.createElement('span');item.style.setProperty('--group-color',groupColor(i));item.textContent=`Group ${i+1}: ${members.filter(id=>a.positions[id]).length}`;legend.append(item);
   });
   paintOrderCards();
+  paintGroupCards();
 }
 function syncActivities(){
   const context=modeContext();
@@ -64,6 +92,7 @@ function syncActivities(){
   else if(orderedIds)orderedIds=SeatActivities.reconcileOrder(orderedIds,Object.keys(arrangement().positions));
   const mode=$('mode').value,a=arrangement(),count=Object.keys(a.positions).length;
   document.body.dataset.mode=mode;
+  document.querySelectorAll('[data-mode-tab]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.modeTab===mode)));
   document.body.classList.toggle('order-ready',mode==='Order'&&!!orderedIds);
   $('activityCountLabel').hidden=mode==='Seating'||mode==='Order';
   if(mode!=='Seating'){
@@ -85,9 +114,14 @@ $('activityCount').onchange=()=>{
   activityCounts[$('mode').value]=Number($('activityCount').value);syncActivities();
 };
 $('mode').onchange=()=>{stopSpin();orderedIds=null;orderContext='';document.body.classList.remove('order-ready','order-running');$('roomStatus').textContent='';render();};
+document.querySelectorAll('[data-mode-tab]').forEach(button=>button.onclick=()=>{
+  if(busy||$('mode').value===button.dataset.modeTab)return;
+  $('mode').value=button.dataset.modeTab;
+  $('mode').dispatchEvent(new Event('change',{bubbles:true}));
+});
 function setGroupBusy(value){
   busy=value;document.body.classList.toggle('busy',value);
-  document.querySelectorAll('nav input,nav select,nav button').forEach(el=>el.disabled=value);
+  document.querySelectorAll('.menu-shell input,.menu-shell select,.menu-shell button').forEach(el=>el.disabled=value);
   render();
 }
 async function runActivity(){
@@ -99,11 +133,11 @@ async function runActivity(){
   setGroupBusy(true);
   try{
     // Let the button state paint before the bounded grouping search.
-    await new Promise(resolve=>requestAnimationFrame(resolve));
-    const previous=a.grouping?.signature===positionSignature()&&a.grouping.size===activityCounts.Groups?a.grouping.groups:undefined;
+    await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+    const previous=GroupState.reusable(a.grouping,before,activityCounts.Groups)?a.grouping.groups:undefined;
     const result=SeatActivities.group(c.students,l,before,activityCounts.Groups,{previousGroups:previous});
-    a.positions=result.positions;a.grouping={groups:result.groups,size:activityCounts.Groups,signature:positionSignature()};render();
-    if(!result.regrouped&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    a.positions=result.positions;a.grouping={groups:result.groups,size:activityCounts.Groups};render();
+    if(!result.regrouped&&c.keepSeatsWhenGrouping!==false&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
       const box=$('board').getBoundingClientRect();
       await Promise.all([...$('seats').querySelectorAll('.student')].map(card=>{
         const id=card.dataset.student,from=displayPoint(l.seats.find(s=>s.id===before[id])),to=displayPoint(l.seats.find(s=>s.id===a.positions[id]));
@@ -121,7 +155,7 @@ async function runOrder(){
   const starts=new Map(ids.map(id=>[id,previous&&previousContext===orderScope()?orderPoint(previous.indexOf(id),ids.length):displayPoint(layout().seats.find(s=>s.id===arrangement().positions[id]))]));
   orderedIds=null;orderContext='';document.body.classList.remove('order-ready');document.body.classList.add('order-running','busy');
   $('seats').querySelectorAll('.order-number').forEach(node=>node.remove());
-  busy=true;$('assign').disabled=true;document.querySelectorAll('nav input,nav select,nav button').forEach(el=>el.disabled=true);
+  busy=true;$('assign').disabled=true;document.querySelectorAll('.menu-shell input,.menu-shell select,.menu-shell button').forEach(el=>el.disabled=true);
   try{
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
       const animation=ScrambleAnimations.choose(state.scrambleMode,lastScrambleAnimation);lastScrambleAnimation=animation;
@@ -143,7 +177,7 @@ async function runOrder(){
     orderedIds=next;orderContext=orderScope();$('roomStatus').textContent=`${next.length} students in random order.`;
   }finally{
     busy=false;document.body.classList.remove('busy','order-running');
-    document.querySelectorAll('nav input,nav select,nav button').forEach(el=>el.disabled=false);render();
+    document.querySelectorAll('.menu-shell input,.menu-shell select,.menu-shell button').forEach(el=>el.disabled=false);render();
   }
 }
 async function swapOrder(first,second,origins=null){
@@ -153,7 +187,7 @@ async function swapOrder(first,second,origins=null){
   const starts=origins||new Map([...$('seats').querySelectorAll('.student')].map(el=>[el.dataset.student,el.getBoundingClientRect()]));
   orderedIds=SeatActivities.exchangeOrder(orderedIds,first,second);
   busy=true;document.body.classList.add('busy');render();
-  const controls=[...document.querySelectorAll('nav input,nav select,nav button')];
+  const controls=[...document.querySelectorAll('.menu-shell input,.menu-shell select,.menu-shell button')];
   controls.forEach(el=>el.disabled=true);
   try{
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches){

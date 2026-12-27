@@ -112,10 +112,8 @@ body[data-mode="Order"] #seats .empty-card,body[data-mode="Order"] #emptyTray{di
 #seats .student.spin-winner{border-color:#b77908;animation:winner-arrival .48s cubic-bezier(.2,.8,.25,1),winner-pulse 1.7s .48s ease-in-out infinite;z-index:4}
 @keyframes winner-arrival{0%{scale:1}45%{scale:1.16;box-shadow:0 0 0 8px #ffcd6266,0 0 32px #ffc642aa}75%{scale:.98}100%{scale:1}}
 .spin-burst{position:absolute;width:7px;height:11px;border-radius:2px;pointer-events:none;z-index:9}
-.spin-running #assign{background:linear-gradient(110deg,#285bd5,#854bc4,#d04c83,#285bd5);background-size:300% 100%;animation:spin-button-flow 1.4s linear infinite}
-@keyframes spin-button-flow{to{background-position:150% 0}}
 .spin-reveal #roomStatus{font-weight:700;color:#805600;background:#fff4d5;border-radius:8px}
-@media(prefers-reduced-motion:reduce){#seats .student.spin-winner,.spin-running #assign{animation:none}#seats .student.spin-lit{scale:1}}
+@media(prefers-reduced-motion:reduce){#seats .student.spin-winner{animation:none}#seats .student.spin-lit{scale:1}}
 
 #seats .seat{pointer-events:auto}
 #seats .drop-target{outline:3px solid #368bd2;outline-offset:3px;background:#d7ebff}
@@ -221,3 +219,115 @@ html[lang="zh-Hans"] .menu-hint h1{letter-spacing:0}
 #files .file-panel button:disabled{background:#dce4ea;color:#708292;cursor:not-allowed}
 
 .creation-credit{margin:20px 0 8px;text-align:center;font-size:12px;line-height:1.6;color:#617786}.classroom-expanded .creation-credit{display:none}
+
+/* The classroom controls remain visible; the secondary command shelf opens on hover or click. */
+:root{--paper:#f2f7f6;--deep-blue:#233d52;--teal:#176f72;--teal-dark:#0c5961}
+body{background:var(--paper);padding-top:82px}
+.menu-shell,.menu-shell.menu-compact{height:82px;background:#e1f0ec;border-bottom:1px solid #a8cec6;box-shadow:0 3px 14px #233d5214}
+.menu-hint,.menu-compact .menu-hint{height:82px;padding:10px 154px 10px 24px;display:flex;align-items:center;gap:12px}
+.menu-hint h1,.menu-compact .menu-hint h1{flex:none;margin-right:12px;font-size:29px;letter-spacing:-1.3px;line-height:1.1}
+.brand-dot{color:var(--teal)}
+.menu-hint .command-field{display:grid;gap:3px;min-width:0;flex:1;font-size:11px;font-weight:750;color:#496b73}
+.menu-hint .command-field select{width:100%;max-width:none;height:38px;padding:6px 10px;font-size:14px;border-color:#a9c9c8;background:#fff}
+.menu-hint .mode-field{flex:.75}
+#menuSettings{flex:none;align-self:end;height:38px;padding:6px 14px;border:1px solid #8bbab7;background:#fff;color:#174f5c;font-weight:750;white-space:nowrap}
+#menuSettings:hover,#menuSettings[aria-expanded="true"]{background:#d5ebe6}
+.menu-shell nav{top:100%;left:0;width:100%;padding:14px 24px;background:#e9f4f1;border-top:1px solid #bad8d1;box-shadow:0 13px 25px #233d5226;transform:translateY(-10px);opacity:0;visibility:hidden;pointer-events:none;transition:transform .18s ease,opacity .18s ease,visibility .18s}
+.menu-shell:hover nav,.menu-shell.menu-open nav,.menu-shell:focus-within nav{transform:translateY(0);opacity:1;visibility:visible;pointer-events:auto}
+.menu-shell.menu-dismissed nav{transform:translateY(-10px);opacity:0;visibility:hidden;pointer-events:none}
+.menu-shell nav label{font-size:11px;color:#496b73}
+.menu-shell nav select{height:38px;background:white}
+.menu-shell nav button:not(.remove-class){min-height:38px}
+.language-toggle,.menu-compact .language-toggle{top:27px;right:21px;background:transparent}
+#assign{background:var(--teal);box-shadow:0 4px 0 var(--teal-dark)}
+#assign:hover:not(:disabled){background:#0f6069}
+.room{border-color:#cbdedc;box-shadow:0 10px 26px #233d520d}
+.front,.room-toolbar .front{position:relative;isolation:isolate;justify-self:start;min-width:185px;min-height:47px;padding:8px 13px;border:2px solid #4eaaa1;border-top:5px solid #167e77;border-radius:0 0 9px 9px;background:#d9f2eb;color:#124e59;font-size:17px;line-height:1.1;font-weight:850;cursor:pointer;box-shadow:none;overflow:visible}
+.front:hover{background:#c8ece2}
+.front[aria-pressed="true"]{font-size:23px;min-width:225px;background:#ade5d5;border-color:#087b70;color:#073f46;box-shadow:0 0 0 4px #1ba99255}
+.front[aria-pressed="true"]::after{content:"";position:absolute;inset:-8px;border:4px solid #087b70;border-radius:9px;pointer-events:none;animation:front-pulse 1.25s ease-in-out infinite;z-index:-1}
+@keyframes front-pulse{0%,100%{opacity:.35;box-shadow:0 0 0 0 #27b7a46b}50%{opacity:1;box-shadow:0 0 0 7px #27b7a455}}
+.classroom-expanded .room-toolbar .front{display:block;pointer-events:auto;left:12px;top:8px;min-width:185px;min-height:47px;padding:8px 13px;font-size:17px}
+.classroom-expanded .room-toolbar .front[aria-pressed="true"]{min-width:225px;font-size:23px}
+#seats .seat{padding:0;background:transparent;border:1px dashed #aac9d1;color:#64818f;pointer-events:auto;cursor:pointer;z-index:0}
+#seats .seat:hover,#seats .seat:focus-visible{background:#d6f1ed;border:2px solid #158b80;color:#104f56}
+#emptyTray{margin-top:42px;padding-top:0;text-align:center}
+#emptyTray p{margin-bottom:0}
+#groupPanels{position:absolute;inset:0;pointer-events:none}
+.group-panel{position:absolute;border:2px solid color-mix(in srgb,var(--group-color),#698793 35%);border-radius:14px;background:color-mix(in srgb,var(--group-color),white 72%);padding:10px;text-align:center}
+.group-panel strong{font-size:clamp(12px,1.65cqw,23px);color:#223f52}
+body.group-clustered #desks .desk{opacity:.08;transition:opacity .3s}
+body.group-clustered #seats .seat,body.group-clustered #seats .empty-card{opacity:0;pointer-events:none;transition:opacity .3s}
+body.group-clustered #emptyTray{display:none}
+#seats .student.group-card{width:19%;z-index:2}
+.group-setting{display:flex;align-items:center;gap:12px;padding:12px 14px;background:#eef6f4;border:1px solid #c9dfda;border-radius:9px;font-size:14px;font-weight:700}
+.group-setting input{width:22px;height:22px;accent-color:var(--teal)}
+#teacherDialog h3{margin:20px 0 9px;color:#1d5260;font-size:17px}
+@media(max-width:1000px){body{padding-top:0}.menu-shell,.menu-shell.menu-compact{position:sticky;height:auto}.menu-hint,.menu-compact .menu-hint{height:auto;min-height:82px;flex-wrap:wrap;padding:10px 16px}.menu-hint h1,.menu-compact .menu-hint h1{font-size:25px;margin-right:auto}.menu-hint .command-field{flex:1 1 22%;min-width:130px}.language-toggle,.menu-compact .language-toggle{position:static;order:1}.menu-shell nav{position:absolute}.menu-shell.menu-open nav{display:flex}}
+@media(max-width:650px){.menu-hint .command-field{flex:1 1 40%}.menu-hint h1{width:auto}.menu-hint .mode-field{flex:1 1 40%}.room-toolbar .front{display:block;grid-column:1;grid-row:2;min-width:155px;font-size:14px}.room-toolbar .front[aria-pressed="true"]{min-width:185px;font-size:19px}.room-toolbar .action{grid-row:1}.room-toolbar{grid-template-columns:minmax(0,1fr) 42px}.classroom-expanded .room-toolbar .front{min-width:155px;font-size:14px}.classroom-expanded .room-toolbar .front[aria-pressed="true"]{min-width:185px;font-size:19px}}
+@media(hover:none){.menu-shell:hover nav{opacity:0;visibility:hidden;pointer-events:none;transform:translateY(-10px)}.menu-shell.menu-open nav,.menu-shell:focus-within nav{opacity:1;visibility:visible;pointer-events:auto;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.front[aria-pressed="true"]::after{animation:none;opacity:1;box-shadow:0 0 0 4px #27b7a455}}
+#seats .seat:disabled{background:transparent;border-color:#cddde3;color:#a0b5c5;cursor:default}
+.classroom-expanded .board-stage{padding-top:66px;align-items:stretch}
+.classroom-expanded.group-clustered .action-controls{top:54px;transform:translate(-50%,-50%) scale(1)}
+.classroom-expanded.group-clustered #classInfo{top:4px;font-size:20px}
+@media(max-width:650px){.classroom-expanded .board-stage{padding-top:60px}}
+@media(max-width:650px){body.group-clustered #board{aspect-ratio:auto}body.group-clustered #seats .student.group-card{width:41%;height:42px;max-height:8%}.classroom-expanded.group-clustered .board-stage{overflow:auto}}
+.classroom-expanded #classInfo{left:250px;right:66px;width:auto;transform:none}
+@media(max-width:850px){.classroom-expanded #classInfo{left:12px;right:58px;top:57px;text-align:left;font-size:18px}.classroom-expanded .board-stage{padding-top:104px}.classroom-expanded.group-clustered .action-controls{top:108px}}
+.classroom-expanded.group-clustered .board-stage{padding-top:98px}
+@media(max-width:850px){.classroom-expanded.group-clustered .board-stage{padding-top:150px}}
+/* Four visible modes make the current classroom activity clear at a glance. */
+body{padding-top:124px}
+.menu-shell,.menu-shell.menu-compact{height:124px}
+.menu-hint,.menu-compact .menu-hint{height:82px}
+.mode-tabs{height:42px;padding:3px 154px 3px 200px;display:flex;align-items:center;gap:5px;background:#e9f4f1;border-top:1px solid #c6dfd8;white-space:nowrap}
+.mode-tabs-label{min-width:52px;font-size:11px;font-weight:800;color:#496b73}
+.mode-tabs button{height:34px;min-width:94px;padding:4px 15px;border:1px solid transparent;border-radius:6px 6px 0 0;background:transparent;color:#365c67;font-size:13px;font-weight:750}
+.mode-tabs button:hover{background:#d9ebe7}
+.mode-tabs button[aria-pressed="true"]{background:#176f72;color:#fff;border-color:#176f72;box-shadow:inset 0 -3px 0 #0c5961}
+@media(max-width:1000px){body{padding-top:0}.menu-shell,.menu-shell.menu-compact{height:auto}.mode-tabs{padding:3px 16px;overflow-x:auto}}
+@media(max-width:650px){.mode-tabs-label{display:none}.mode-tabs button{flex:1;min-width:76px;padding:4px 8px}}
+/* Hovering the main command row opens the shelf; mode tabs stay unobstructed. */
+.menu-shell:hover:not(.menu-open) nav,.menu-shell:focus-within:not(.menu-open) nav{transform:translateY(-10px);opacity:0;visibility:hidden;pointer-events:none}
+.menu-shell.menu-open nav{transform:translateY(0);opacity:1;visibility:visible;pointer-events:auto}
+@media(max-width:1000px){.menu-hint,.menu-compact .menu-hint{height:auto}}
+@media(max-width:650px){
+  .menu-hint,.menu-compact .menu-hint{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto;gap:8px;padding:10px 16px}
+  .menu-hint h1,.menu-compact .menu-hint h1{grid-column:1;grid-row:1;min-width:0;margin:0;font-size:24px;white-space:nowrap}
+  .menu-hint .language-toggle,.menu-compact .language-toggle{grid-column:2;grid-row:1;justify-self:end;position:static}
+  .menu-hint .command-field{grid-row:2;min-width:0;width:100%}
+  .menu-hint .command-field:nth-child(2){grid-column:1}
+  .menu-hint .command-field:nth-child(3){grid-column:2}
+  #menuSettings{grid-column:1 / -1;grid-row:3;justify-self:start;align-self:auto;height:36px}
+  .mode-tabs{height:42px}
+}
+@media(max-width:650px){#board.board-unconfigured{min-height:420px;aspect-ratio:auto}}
+
+/* Make the primary action read as the brightest control in the room. */
+#assign:not(:disabled){background-color:#11aeba;box-shadow:0 4px 0 #087783,0 6px 18px #0d929a44;color:#fff}
+#assign:hover:not(:disabled){background-color:#0bbdca}
+#assign:disabled{box-shadow:0 4px 0 #96a3ab}
+.classroom-expanded .room-toolbar #assign:disabled{box-shadow:0 3px 0 #96a3ab}
+.room-toolbar .action-controls{position:relative;z-index:11}
+.classroom-expanded .room-toolbar .action-controls{position:absolute}
+.mode-tabs-label{color:#71858d}
+
+/* The front marker is plain directional text until the teacher calls it out. */
+.front,.room-toolbar .front{min-width:185px;min-height:47px;padding:2px 8px;border:0;border-radius:0;background:transparent;color:#71858d;font-size:17px;font-weight:700;box-shadow:none;line-height:1.1;overflow:visible}
+.front::before{content:"↑";display:block;font-size:20px;line-height:1}
+.front:hover{background:transparent;color:#526970}
+.front[aria-pressed="true"]{min-width:225px;background:transparent;border:0;color:#00aebd;font-size:23px;box-shadow:none;text-shadow:0 0 12px #28d4d666;animation:front-rise 1.7s linear infinite}
+.front[aria-pressed="true"]::before{font-size:29px}
+.front[aria-pressed="true"]::after{content:none}
+@keyframes front-rise{0%{transform:translateY(0)}61%{transform:translateY(-11px)}62%,100%{transform:translateY(0)}}
+.classroom-expanded .room-toolbar .front{padding:2px 8px;min-height:47px}
+.room-toolbar .front[data-front-state="muted"],.classroom-expanded .room-toolbar .front[data-front-state="muted"]{color:#bdc9ce;opacity:.48;font-size:14px;min-width:185px;text-shadow:none}
+.front[data-front-state="muted"]::before{font-size:17px}
+.front[data-front-state="muted"]:hover{opacity:.8}
+body.classroom-expanded #classInfo{left:50%;right:auto;top:10px;width:max-content;max-width:calc(100% - 260px);transform:translateX(-50%);text-align:center}
+#emptyTray{margin-top:84px}
+@media(max-width:650px){.room-toolbar .front,.classroom-expanded .room-toolbar .front{min-width:155px;font-size:14px}.room-toolbar .front[aria-pressed="true"],.classroom-expanded .room-toolbar .front[aria-pressed="true"]{min-width:185px;font-size:19px}}
+@media(max-width:850px){body.classroom-expanded #classInfo{top:57px;max-width:calc(100% - 24px)}}
+@media(max-width:650px){.room-toolbar .front[data-front-state="muted"],.classroom-expanded .room-toolbar .front[data-front-state="muted"]{min-width:155px;font-size:12px}}
+@media(prefers-reduced-motion:reduce){.front[aria-pressed="true"]{animation:none}}

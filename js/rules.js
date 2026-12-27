@@ -100,6 +100,32 @@
     }
     return right*100000+hearts;
   }
+  function shuffleWithinTables(students,layout,previous,available,g,logic){
+    if(g.columns||students.some(p=>!previous[p.id]))return null;
+    const allowed=new Set(available.map(s=>s.id)),occupied=new Set(students.map(p=>previous[p.id]));
+    if(occupied.size!==students.length||[...occupied].some(id=>!allowed.has(id))||violations(students,layout,previous).length)return null;
+    const groups=new Map();
+    for(const p of students){
+      const seat=g.seats.get(previous[p.id]),key=`${g.table(seat)}:${seat.y<400}`;
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(p.id);
+    }
+    if([...groups.values()].some(ids=>ids.length<2))return null;
+    for(let attempt=0;attempt<20;attempt++){
+      const next={};
+      for(const ids of groups.values()){
+        const seats=ids.map(id=>previous[id]);
+        let shuffled=logic.shuffle(seats);
+        if(shuffled.some((seat,i)=>seat===seats[i])){
+          const shift=1+Math.floor(Math.random()*(seats.length-1));
+          shuffled=seats.map((_,i)=>seats[(i+shift)%seats.length]);
+        }
+        ids.forEach((id,i)=>next[id]=shuffled[i]);
+      }
+      if(!violations(students,layout,next).length)return next;
+    }
+    return null;
+  }
   function solve(students,layout,previous={},options={}){
     const logic=typeof module!=='undefined'?require('./logic.js'):root.SeatLogic;
     const available=layout.seats.filter(s=>!(layout.blockedSeats||[]).includes(s.id));
@@ -112,6 +138,9 @@
     const defaultSeats=new Set(logic.assignmentSeats(layout,students.length));
     const vacancyCost=positions=>layout.distribution?Object.values(positions).filter(id=>!defaultSeats.has(id)).length:0;
     const g=geometry(layout),rules=new Map(students.map(p=>[p.id,normalize(p.rules)]));
+    const apartSizes=new Map();
+    for(const p of students){const color=rules.get(p.id).apart;if(color)apartSizes.set(color,(apartSizes.get(color)||0)+1);}
+    const constraintPriority=p=>{const rule=rules.get(p.id);return (rule.front?100:0)+(rule.apart?10*apartSizes.get(rule.apart):0);};
     const frontCount=students.filter(p=>rules.get(p.id).front).length;
     if(frontCount>available.filter(s=>s.y<400).length)throw Error(`${frontCount} students need front-half seats, but this layout has only ${available.filter(s=>s.y<400).length}.`);
     if(!g.columns)for(let color=1;color<=5;color++){
@@ -137,7 +166,7 @@
         let person,candidates;
         for(const p of logic.shuffle(remaining)){
           const choices=allowed.filter(s=>valid(p,s));if(!choices.length)return null;
-          if(!candidates||choices.length<candidates.length){person=p;candidates=choices;}
+          if(!candidates||choices.length<candidates.length||(choices.length===candidates.length&&constraintPriority(p)>constraintPriority(person))){person=p;candidates=choices;}
         }
         const r=rules.get(person.id);
         const cost=s=>{
@@ -162,6 +191,7 @@
     if(!best&&preferred.size!==available.length){
       limited=false;nodes=0;searchDeadline=deadline;best=search(available);
     }
+    if(!best&&limited)best=shuffleWithinTables(students,layout,previous,available,g,logic);
     if(!best)throw Error(limited?'A seating solution was not found within the search limit. Try again or simplify the rules.':'The seating rules and requirement to change every seat cannot all be satisfied. Adjust the rules or choose another layout.');
     // Improve soft preferences through valid swaps and moves into empty seats.
     let bestScore=[...avoidanceScore(layout,best),distributionCost(best),vacancyCost(best),score(students,layout,best)];
@@ -173,6 +203,26 @@
       if(other)next[other.id]=best[person.id];
       if(Object.entries(next).some(([id,s])=>previous[id]===s)||violations(students,layout,next).length)continue;
       const nextScore=[...avoidanceScore(layout,next),distributionCost(next),vacancyCost(next),score(students,layout,next)];if(compare(nextScore,bestScore)<0){best=next;bestScore=nextScore;}
+    }
+    // A random pass can miss an obvious empty seat in an underfilled row or
+    // column. Sweep all moves for small traditional classes to finish balancing.
+    if(g.columns&&layout.distribution==='even'&&students.length<=16){
+      const balanceDeadline=Date.now()+100;
+      let improved=true;
+      while(improved&&Date.now()<balanceDeadline){
+        improved=false;
+        for(const person of students){
+          for(const seat of available){
+            if(seat.id===best[person.id]||Date.now()>=balanceDeadline)continue;
+            const other=students.find(p=>best[p.id]===seat.id);
+            const next={...best,[person.id]:seat.id};
+            if(other)next[other.id]=best[person.id];
+            if(Object.entries(next).some(([id,s])=>previous[id]===s)||violations(students,layout,next).length)continue;
+            const nextScore=[...avoidanceScore(layout,next),distributionCost(next),vacancyCost(next),score(students,layout,next)];
+            if(compare(nextScore,bestScore)<0){best=next;bestScore=nextScore;improved=true;}
+          }
+        }
+      }
     }
     return best;
   }

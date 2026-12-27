@@ -3,10 +3,24 @@
 // shift scroll position and repeatedly trigger expansion/collapse.
 (()=>{
   const header=document.querySelector('.menu-shell');
+  const toggle=document.getElementById('menuSettings');
+  let pinned=false;
+  function setOpen(open){header.classList.toggle('menu-open',open);toggle?.setAttribute('aria-expanded',String(open));}
+  toggle?.addEventListener('click',()=>{
+    const closing=pinned;
+    pinned=!closing;
+    header.classList.toggle('menu-dismissed',closing);
+    setOpen(!closing);
+    if(closing)toggle.blur();
+  });
+  header.querySelector('.menu-hint').addEventListener('pointerenter',event=>{
+    if(event.pointerType==='mouse'&&toggle&&!header.classList.contains('menu-dismissed'))setOpen(true);
+  });
   // The dropdown is a descendant of the header, so moving into it does
   // not count as leaving. Close nested options too when exiting the menu.
   header.addEventListener('pointerleave',event=>{
     if(event.pointerType==='touch')return;
+    pinned=false;header.classList.remove('menu-dismissed');setOpen(false);
     header.querySelectorAll('details[open]').forEach(details=>{details.open=false;});
   });
   let scheduled=false;

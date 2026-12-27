@@ -14,8 +14,8 @@ function studentColor(classId,studentId){
 const teacherIssues=new Map();
 function seatingProblem(detail){
   if(roster())teacherIssues.set(roster().id,detail);
-  $('roomStatus').textContent='Review seating settings';
-  notify('Review seating settings');
+  $('roomStatus').textContent=detail;
+  notify(detail);
 }
 let classroomExpanded=false;
 function fitClassroom(){
@@ -46,6 +46,7 @@ function updatePresentationGeometry(){
     const seat=l.seats.find(s=>s.id===a.positions[el.dataset.student]);if(seat)position(el,seat);
   });
   if(typeof paintOrderCards==='function')paintOrderCards();
+  if(typeof paintGroupCards==='function')paintGroupCards();
 }
 function fitStudentNames(){
   for(const card of $('seats').querySelectorAll('.student')){
@@ -83,13 +84,20 @@ function setClassroomExpanded(expanded){
   fitClassroom();$('expandRoom').focus();
 }
 $('expandRoom').onclick=()=>setClassroomExpanded(!classroomExpanded);
+$('frontButton').onclick=()=>{
+  const button=$('frontButton'),states=['normal','highlighted','muted'];
+  const next=states[(states.indexOf(button.dataset.frontState||'normal')+1)%states.length];
+  button.dataset.frontState=next;
+  button.setAttribute('aria-pressed',next==='highlighted'?'true':next==='muted'?'mixed':'false');
+  button.setAttribute('aria-label',next==='highlighted'?'Dim front of classroom':next==='muted'?'Restore front of classroom':'Highlight front of classroom');
+};
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&classroomExpanded&&!busy){event.preventDefault();setClassroomExpanded(false);}});
 new ResizeObserver(fitClassroom).observe(document.querySelector('.board-stage'));
 function notify(message){$('notice').textContent=message;}
 function validateBackup(s){
   if(!s||s.version!==1||!Array.isArray(s.classes)||s.classes.length>100)throw Error('Not a valid Seat Scramble backup.');
   SeatLogic.validateLayouts(s.layouts);
-  const ids=new Set();for(const c of s.classes){if(!c||typeof c.id!=='string'||ids.has(c.id)||typeof c.name!=='string'||!Array.isArray(c.students)||!c.students.length||c.students.length>500)throw Error('Invalid class in backup.');ids.add(c.id);c.avoidance=SeatRules.normalizeAvoidance(c.avoidance);c.distribution=SeatRules.normalizeDistribution(c.distribution);const students=new Set();for(const p of c.students){if(!p||typeof p.id!=='string'||students.has(p.id)||typeof p.name!=='string'||!p.name.trim()||p.name.length>100)throw Error('Invalid student in backup.');students.add(p.id);if(p.defaultLimbo!==undefined&&typeof p.defaultLimbo!=='boolean')throw Error('Invalid default Limbo setting.');if(p.rules!==undefined)p.rules=SeatRules.normalize(p.rules);}}
+  const ids=new Set();for(const c of s.classes){if(!c||typeof c.id!=='string'||ids.has(c.id)||typeof c.name!=='string'||!Array.isArray(c.students)||!c.students.length||c.students.length>500)throw Error('Invalid class in backup.');ids.add(c.id);if(c.keepSeatsWhenGrouping!==undefined&&typeof c.keepSeatsWhenGrouping!=='boolean')throw Error('Invalid group display setting.');c.avoidance=SeatRules.normalizeAvoidance(c.avoidance);c.distribution=SeatRules.normalizeDistribution(c.distribution);const students=new Set();for(const p of c.students){if(!p||typeof p.id!=='string'||students.has(p.id)||typeof p.name!=='string'||!p.name.trim()||p.name.length>100)throw Error('Invalid student in backup.');students.add(p.id);if(p.defaultLimbo!==undefined&&typeof p.defaultLimbo!=='boolean')throw Error('Invalid default Limbo setting.');if(p.rules!==undefined)p.rules=SeatRules.normalize(p.rules);}}
   return {version:1,scrambleMode:ScrambleAnimations.normalize(s.scrambleMode),classes:s.classes,layouts:s.layouts,savedSeating:SavedSeating.validate(s.savedSeating),bundledRosterIds:Array.isArray(s.bundledRosterIds)?s.bundledRosterIds.filter(id=>typeof id==='string'):[],defaultLayout:s.layouts.some(l=>l.id===s.defaultLayout)?s.defaultLayout:'',classId:s.classes.some(c=>c.id===s.classId)?s.classId:''};
 }
 try{const saved=localStorage.getItem(KEY);if(saved)state=validateBackup(JSON.parse(saved));}catch(e){notify('Saved data could not be loaded. Import your files or restore a backup.');}
@@ -177,8 +185,8 @@ function render(){
   $('teacherSettings').disabled=!c||busy;
   $('expandRoom').disabled=busy;
   if(typeof refreshSavedSeating==='function')refreshSavedSeating();
-  $('empty').hidden=!!l;$('desks').replaceChildren();$('seats').replaceChildren();$('limbo').replaceChildren();
-  if(l){for(const d of l.desks){const el=document.createElement('div');el.className='desk '+d.shape;el.textContent=d.label||'';position(el,d);el.style.width=d.width/12+'%';el.style.height=d.height/8+'%';$('desks').append(el);}l.seats.forEach((s,i)=>{const el=document.createElement('div');el.className='seat';el.dataset.seat=s.id;el.textContent=seatNumbers.get(s.id);position(el,s);$('seats').append(el);});}
+  $('empty').hidden=!!l;$('board').classList.toggle('board-unconfigured',!l);$('desks').replaceChildren();$('groupPanels').replaceChildren();$('seats').replaceChildren();$('limbo').replaceChildren();
+  if(l){for(const d of l.desks){const el=document.createElement('div');el.className='desk '+d.shape;el.textContent=d.label||'';position(el,d);el.style.width=d.width/12+'%';el.style.height=d.height/8+'%';$('desks').append(el);}l.seats.forEach((s,i)=>{const el=document.createElement('button');el.type='button';el.className='seat';el.dataset.seat=s.id;el.textContent=seatNumbers.get(s.id);el.setAttribute('aria-label',`Seat ${seatNumbers.get(s.id)}. Click to reserve Empty.`);el.title='Click to reserve this seat Empty';el.disabled=!c||Object.values(a.positions).includes(s.id)||(a.blockedSeats||[]).includes(s.id);el.onclick=()=>{if(typeof placeEmptySeat==='function')placeEmptySeat(s.id);};position(el,s);$('seats').append(el);});}
   if(c&&l&&(a.assigned||limboIds.length||Object.keys(a.positions).length)){for(const p of c.students){const limbo=limboIds.includes(p.id),temporary=(a.autoLimbo||[]).includes(p.id),s=l.seats.find(s=>s.id===a.positions[p.id]);if(!limbo&&!s)continue;const el=document.createElement('button');el.className='student';el.style.setProperty('--card-color',studentColor(c.id,p.id));el.dataset.student=p.id;const label=document.createElement('span');label.className='student-name';label.textContent=p.name;el.append(label);el.title=limbo?(temporary?'Temporary overflow: rotates on the next scramble. Click to return if a seat is free.':'Manually set aside: stays in Limbo until you return them. Click to return to a free seat.'):'Click to move to limbo; drag onto another name to swap';el.setAttribute('aria-label',`${p.name}, ${limbo?'in limbo':`seat ${seatNumbers.get(s.id)}`}`);if(s)position(el,s);el.onclick=()=>{if(!busy)toggleLimbo(p.id);};el.onkeydown=e=>{if(e.code==='Space'&&!limbo){e.preventDefault();if(busy)return;if(selected&&selected!==p.id){swap(selected,p.id);}else{selected=selected===p.id?null:p.id;document.querySelectorAll('.student').forEach(n=>n.classList.toggle('selected',n.dataset.student===selected));}}};if(!limbo)drag(el,p.id);(limbo?$('limbo'):$('seats')).append(el);
       if(temporary){
         const pin=document.createElement('button');pin.className='pin-limbo';pin.textContent='Keep in Limbo';
@@ -217,11 +225,12 @@ async function toggleLimbo(id){
     const seat=valid[0];
 
     a.limbo=a.limbo.filter(p=>p!==id);a.autoLimbo=(a.autoLimbo||[]).filter(p=>p!==id);a.positions[id]=seat.id;
+    a.grouping=GroupState.addReturning(a.grouping,id,a.positions,layout());
   }else{a.limbo.push(id);delete a.positions[id];}
   $('roomStatus').textContent='';
   if(matchMedia('(prefers-reduced-motion: reduce)').matches){render();focusStudent(id);return;}
   busy=true;render();document.body.classList.add('busy');
-  const controls=[...document.querySelectorAll('nav input,nav select,nav button')];
+  const controls=[...document.querySelectorAll('.menu-shell input,.menu-shell select,.menu-shell button')];
   const disabled=controls.map(el=>el.disabled);controls.forEach(el=>el.disabled=true);
   const target=document.querySelector(`[data-student="${CSS.escape(id)}"]`);
   const hiddenDestination=classroomExpanded&&allLimbo(a).includes(id);
@@ -266,13 +275,14 @@ function swap(first,second){
 async function moveStudent(id,seatId,origins=null){
   if(busy||!layout().seats.some(s=>s.id===seatId))return;
   const a=arrangement();
-  if((a.blockedSeats||[]).includes(seatId)){Object.assign(a,EmptySeats.swapStudent(a,id,seatId));delete a.grouping;render();focusStudent(id);return;}
+  if((a.blockedSeats||[]).includes(seatId)){Object.assign(a,EmptySeats.swapStudent(a,id,seatId));render();focusStudent(id);return;}
   const before={...a.positions};
   const next=SeatLogic.moveToSeat(before,id,seatId);
-  const swapped=Object.keys(before).some(other=>other!==id&&before[other]===seatId);
+  const other=Object.keys(before).find(other=>other!==id&&before[other]===seatId),swapped=!!other;
   const starts=origins||new Map([...$('seats').querySelectorAll('.student')].map(el=>[el.dataset.student,el.getBoundingClientRect()]));
-  a.positions=next;busy=true;document.body.classList.add('busy');render();
-  document.querySelectorAll('nav input,nav select,nav button').forEach(el=>el.disabled=true);
+  a.positions=next;if(other)a.grouping=GroupState.exchange(a.grouping,id,other);
+  busy=true;document.body.classList.add('busy');render();
+  document.querySelectorAll('.menu-shell input,.menu-shell select,.menu-shell button').forEach(el=>el.disabled=true);
   try{
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
       await Promise.all([...$('seats').querySelectorAll('.student')].map(el=>{
@@ -288,7 +298,7 @@ async function moveStudent(id,seatId,origins=null){
     }
   }finally{
     busy=false;document.body.classList.remove('busy');
-    document.querySelectorAll('nav input,nav select,nav button').forEach(el=>el.disabled=false);
+    document.querySelectorAll('.menu-shell input,.menu-shell select,.menu-shell button').forEach(el=>el.disabled=false);
     $('roomStatus').textContent='';render();focusStudent(id);
   }
   if(before[id]!==seatId)notify(swapped?'Seats swapped.':'Moved to the empty seat.');
@@ -332,10 +342,14 @@ function drag(el,id){
 
 $('assign').onclick=async()=>{
   if($('mode').value!=='Seating')return runActivity();
-  if(busy||!roster()||!layout())return;const a=arrangement(),l=layout(),c=roster();let next,overflow;
-  try{const result=SeatRules.solveWithOverflow(c.students.filter(p=>!a.limbo.includes(p.id)),l,a.positions,a.autoLimbo||[]);next=result.positions;overflow=result.overflow;$('roomStatus').textContent='';teacherIssues.delete(c.id);}catch(e){return seatingProblem(e.message);}
-  const previous={...a.positions};a.positions=next;a.autoLimbo=overflow;a.assigned=true;busy=true;render();document.body.classList.add('busy');document.querySelectorAll('nav input,nav select,nav button').forEach(el=>el.disabled=true);
+  if(busy||!roster()||!layout())return;const a=arrangement(),l=layout(),c=roster();
+  busy=true;document.body.classList.add('busy');render();document.querySelectorAll('.menu-shell input,.menu-shell select,.menu-shell button').forEach(el=>el.disabled=true);
   try{
+    // Paint the disabled state before the seating search can occupy the main thread.
+    await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+    let next,overflow;
+    try{const result=SeatRules.solveWithOverflow(c.students.filter(p=>!a.limbo.includes(p.id)),l,a.positions,a.autoLimbo||[]);next=result.positions;overflow=result.overflow;$('roomStatus').textContent='';teacherIssues.delete(c.id);}catch(e){seatingProblem(e.message);return;}
+    const previous={...a.positions};a.positions=next;a.autoLimbo=overflow;a.assigned=true;delete a.grouping;render();
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
       const animation=ScrambleAnimations.choose(state.scrambleMode,lastScrambleAnimation);lastScrambleAnimation=animation;
       const box=$('board').getBoundingClientRect(),cards=SeatLogic.shuffle([...$('seats').querySelectorAll('.student')]);
@@ -354,7 +368,7 @@ $('assign').onclick=async()=>{
       await effect?.finished;
       }finally{effect?.cancel();}
     }
-    notify(overflow.length?`${overflow.length} temporarily in Limbo; they rotate back on the next scramble.`:'Drag names to swap, or click to set aside.');}finally{busy=false;document.body.classList.remove('busy');document.querySelectorAll('nav input,nav select,nav button').forEach(el=>el.disabled=false);render();}
+    notify(overflow.length?`${overflow.length} temporarily in Limbo; they rotate back on the next scramble.`:'Drag names to swap, or click to set aside.');}finally{busy=false;document.body.classList.remove('busy');document.querySelectorAll('.menu-shell input,.menu-shell select,.menu-shell button').forEach(el=>el.disabled=false);render();}
 };
 $('scrambleMode').onchange=()=>{state.scrambleMode=ScrambleAnimations.normalize($('scrambleMode').value);save();};
 $('classSelect').onchange=()=>{state.classId=$('classSelect').value;$('mode').value='Seating';$('roomStatus').textContent='';save();render();};$('layoutSelect').onchange=render;$('mode').onchange=render;$('back').onclick=()=>{$('mode').value='Seating';render();};

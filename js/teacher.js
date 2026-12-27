@@ -61,6 +61,7 @@ $('studentDistribution').onchange=()=>{
 $('teacherSettings').onclick=()=>{
   if(!roster()||busy||classroomExpanded)return;
   teacherClassId=roster().id;teacherDraft=structuredClone(roster());
+  $('keepGroupSeats').checked=teacherDraft.keepSeatsWhenGrouping!==false;
   teacherDraft.students.forEach(p=>p.rules=SeatRules.normalize(p.rules));
   $('teacherClass').textContent=`${teacherDraft.name} · ${teacherDraft.students.length} students`;
   $('singletonWarning').hidden=true;
@@ -81,8 +82,9 @@ async function saveTeacherSettings(force=false){
   c.students.forEach((p,i)=>{p.name=teacherDraft.students[i].name.trim();p.rules=structuredClone(teacherDraft.students[i].rules);p.defaultLimbo=!!teacherDraft.students[i].defaultLimbo;});
   c.avoidance=SeatRules.normalizeAvoidance(teacherDraft.avoidance);
   c.distribution=SeatRules.normalizeDistribution(teacherDraft.distribution);
+  c.keepSeatsWhenGrouping=$('keepGroupSeats').checked;
   if(!save()){
-    Object.assign(c,old);if(old.avoidance===undefined)delete c.avoidance;if(old.distribution===undefined)delete c.distribution;
+    Object.assign(c,old);if(old.avoidance===undefined)delete c.avoidance;if(old.distribution===undefined)delete c.distribution;if(old.keepSeatsWhenGrouping===undefined)delete c.keepSeatsWhenGrouping;
     $('teacherIssue').textContent='Settings could not be saved in this browser. Free browser storage and try again; this draft is still open.';$('teacherIssue').hidden=false;return;
   }
   for(const [key,a] of arrangements)if(JSON.parse(key)[0]===teacherClassId)RosterData.applyDefaultLimbo(a,old,c);

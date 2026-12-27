@@ -14,6 +14,10 @@ test('normalized reimports preserve student IDs and rules without duplicating cl
  const merged=R.merge(source,{...old,students:[{id:'random',name:'Alex'},{id:'another',name:'Ben'}]});
  assert.deepEqual(merged.distribution,{hex4:'front'});assert.equal(merged.id,'new');assert.deepEqual(merged.students[0],newer.students[0]);assert.equal(merged.students.length,2);
 });
+test('group display preference survives a roster update',()=>{
+ const old={...newer,keepSeatsWhenGrouping:false};
+ assert.equal(R.merge(old,{...newer,students:[...newer.students]}).keepSeatsWhenGrouping,false);
+});
 test('never auto-removes an original class with teacher rules',()=>{
  const original=structuredClone(old);original.students[0].rules={front:true,apart:0,together:0};
  assert.equal(R.repair({classes:[original,newer],savedSeating:[]}).removed.length,0);
@@ -38,7 +42,7 @@ test('new Limbo defaults apply once, preserve reservations, and allow manual ove
  const a={positions:{a:'s1',c:'s3'},limbo:[],autoLimbo:['b'],blockedSeats:['s2'],grouping:{groups:[]}};
  R.applyDefaultLimbo(a,before,after);
  assert.deepEqual(a.positions,{c:'s3'});assert.deepEqual(a.limbo,['a','b']);assert.deepEqual(a.autoLimbo,[]);
- assert.deepEqual(a.blockedSeats,['s2']);assert.equal(a.grouping,undefined);
+ assert.deepEqual(a.blockedSeats,['s2']);assert.deepEqual(a.grouping,{groups:[]});
  a.limbo=['b'];a.positions.a='s1';
  R.applyDefaultLimbo(a,after,after);assert.equal(a.positions.a,'s1');
  R.applyDefaultLimbo(a,after,{students:[{id:'a'},{id:'b'},{id:'c'}]});assert.deepEqual(a.limbo,['b']);

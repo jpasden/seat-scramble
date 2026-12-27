@@ -10,13 +10,13 @@
       else{delete next.positions[student];next.limbo.push(student);next.autoLimbo=(next.autoLimbo||[]).filter(id=>id!==student);}
     }
     if(source!==null)blocked.delete(source);blocked.add(target);
-    next.blockedSeats=[...blocked];delete next.grouping;return next;
+    next.blockedSeats=[...blocked];return next;
   }
-  function release(a,seat){const next=structuredClone(a);next.blockedSeats=(next.blockedSeats||[]).filter(id=>id!==seat);delete next.grouping;return next;}
+  function release(a,seat){const next=structuredClone(a);next.blockedSeats=(next.blockedSeats||[]).filter(id=>id!==seat);return next;}
   function swapStudent(a,id,target){
     const next=structuredClone(a),source=next.positions[id];
     if(!source||!(next.blockedSeats||[]).includes(target))throw Error('Cannot swap student with Empty.');
-    next.positions[id]=target;next.blockedSeats=next.blockedSeats.map(s=>s===target?source:s);delete next.grouping;return next;
+    next.positions[id]=target;next.blockedSeats=next.blockedSeats.map(s=>s===target?source:s);return next;
   }
   const api={place,release,swapStudent};if(typeof module!=='undefined')module.exports=api;else root.EmptySeats=api;
 })(globalThis);

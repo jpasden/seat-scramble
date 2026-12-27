@@ -11,6 +11,15 @@ test('multiple Empty reservations swap, release, and never become students',()=>
   a=Empty.swapStudent(a,'p1','s2');assert.equal(a.positions.p1,'s2');assert.deepEqual(a.blockedSeats,['s0','s1']);
   a=Empty.release(a,'s1');assert.deepEqual(a.blockedSeats,['s0']);assert.deepEqual(base.positions,{p0:'s0',p1:'s1'});
 });
+test('Empty reservations and student exchanges keep group designations',()=>{
+  const grouped={...base,grouping:{groups:[['p0'],['p1']],size:2}};
+  let a=Empty.place(grouped,layout,'s2');
+  assert.deepEqual(a.grouping,grouped.grouping);
+  a=Empty.swapStudent(a,'p0','s2');
+  assert.deepEqual(a.grouping,grouped.grouping);
+  a=Empty.release(a,'s0');
+  assert.deepEqual(a.grouping,grouped.grouping);
+});
 test('scrambles and groups never occupy reservations and overflow reflects reduced capacity',()=>{
   const l={...layout,blockedSeats:['s1','s4'],distribution:'front'};
   let previous={},overflow=[];

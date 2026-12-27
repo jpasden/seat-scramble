@@ -1,16 +1,18 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 function setup(scrollY=0){
   const classes=new Set(),bodyClasses=new Set(),listeners={},frames=[];
-  const classList=set=>({contains:c=>set.has(c),add:c=>set.add(c),remove:c=>set.delete(c)});
+  const classList=set=>({contains:c=>set.has(c),add:c=>set.add(c),remove:c=>set.delete(c),toggle:(c,on)=>{if(on)set.add(c);else set.delete(c);}});
   const headerListeners={},details=[{open:true},{open:true}];
-  const header={classList:classList(classes),addEventListener:(name,fn)=>headerListeners[name]=fn,querySelectorAll:()=>details.filter(d=>d.open)},body={classList:classList(bodyClasses)};
+  const hintListeners={},hint={addEventListener:(name,fn)=>hintListeners[name]=fn};
+  const header={classList:classList(classes),addEventListener:(name,fn)=>headerListeners[name]=fn,querySelector:()=>hint,querySelectorAll:()=>details.filter(d=>d.open)},body={classList:classList(bodyClasses)};
+  const toggleListeners={},toggle={attributes:{},addEventListener:(name,fn)=>toggleListeners[name]=fn,setAttribute(name,value){this.attributes[name]=value;},blur(){}};
   let changed;
   const window={scrollY,addEventListener:(name,fn)=>listeners[name]=fn};
   vm.runInNewContext(fs.readFileSync(require.resolve('../js/menu-header.js'),'utf8'),{
-    window,document:{body,querySelector:()=>header},requestAnimationFrame:fn=>frames.push(fn),
+    window,document:{body,querySelector:()=>header,getElementById:()=>toggle},requestAnimationFrame:fn=>frames.push(fn),
     MutationObserver:class{constructor(fn){changed=fn;}observe(){}}
   });
-  return {headerListeners,details,window,classes,bodyClasses,listeners,frames,changed,scroll(y){window.scrollY=y;listeners.scroll();while(frames.length)frames.shift()();}};
+  return {headerListeners,hintListeners,toggleListeners,toggle,details,window,classes,bodyClasses,listeners,frames,changed,scroll(y){window.scrollY=y;listeners.scroll();while(frames.length)frames.shift()();}};
 }
 test('header shrinks on scroll, stays stable near threshold and expands at top',()=>{
   const h=setup();assert.equal(h.classes.has('menu-compact'),false);
@@ -33,4 +35,12 @@ test('rapid scroll events schedule just one frame',()=>{
 test('leaving the header closes Files & data and nested options without affecting touch',()=>{
  const h=setup();h.headerListeners.pointerleave({pointerType:'touch'});assert.ok(h.details.every(d=>d.open));
  h.headerListeners.pointerleave({pointerType:'mouse'});assert.ok(h.details.every(d=>!d.open));
+});
+test('More tools toggles the command shelf',()=>{
+ const h=setup();h.toggleListeners.click();assert.ok(h.classes.has('menu-open'));assert.equal(h.toggle.attributes['aria-expanded'],'true');
+ h.toggleListeners.click();assert.ok(!h.classes.has('menu-open'));assert.equal(h.toggle.attributes['aria-expanded'],'false');
+});
+test('hovering the main command row opens tools; leaving the header closes them',()=>{
+ const h=setup();h.hintListeners.pointerenter({pointerType:'mouse'});assert.ok(h.classes.has('menu-open'));
+ h.headerListeners.pointerleave({pointerType:'mouse'});assert.ok(!h.classes.has('menu-open'));
 });

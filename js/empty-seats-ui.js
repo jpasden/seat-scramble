@@ -1,7 +1,7 @@
 'use strict';
 let activeEmptyDrag=null;
 function cancelEmptyDrag(){activeEmptyDrag?.();}
-function emptyInteractionBlocked(){return busy||$('mode').value==='Order'||document.body.classList.contains('spin-running');}
+function emptyInteractionBlocked(){return busy||$('mode').value==='Order'||document.body.classList.contains('group-clustered')||document.body.classList.contains('spin-running');}
 function renderEmptySeats(){
   const l=layout(),a=arrangement(),seatNumbers=l?SeatLogic.displaySeatNumbers(l):null;
   $('emptySupply').disabled=!l||!roster()||busy||$('mode').value==='Order';
@@ -59,7 +59,7 @@ function bindEmptyDrag(card,source=null){
         const drop=hit(e.clientX,e.clientY),seatId=drop?.dataset.seat||arrangement().positions[drop?.dataset.student];
         cleanup();card.suppressClick=moved;
         if(!moved||!seatId)return;
-        const a=arrangement();Object.assign(a,EmptySeats.place(a,layout(),seatId,source));delete a.grouping;
+        const a=arrangement();Object.assign(a,EmptySeats.place(a,layout(),seatId,source));
         $('roomStatus').textContent='';render();notify('Seat reserved Empty. Drag another Empty from Limbo to reserve more seats.');
       }finally{cleanup();}
     };
@@ -70,10 +70,33 @@ function bindEmptyDrag(card,source=null){
     try{card.setPointerCapture(pointerId);}catch(error){cancel();}
   };
 }
+async function placeEmptySeat(id){
+  const a=arrangement(),l=layout();
+  if(emptyInteractionBlocked()||!l||!roster()||!l.seats.some(seat=>seat.id===id)||
+    (a.blockedSeats||[]).includes(id)||Object.values(a.positions).includes(id))return;
+  const source=$('emptySupply').getBoundingClientRect();
+  Object.assign(a,EmptySeats.place(a,l,id));
+  busy=true;render();
+  const card=[...$('seats').querySelectorAll('.empty-card')].find(el=>el.dataset.seat===id);
+  try{
+    if(card&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      const target=card.getBoundingClientRect();
+      if(classroomExpanded){
+        await card.animate([{opacity:0,scale:'.65'},{opacity:1,scale:'1'}],{duration:360,easing:'cubic-bezier(.2,.8,.25,1)'}).finished.catch(()=>{});
+      }else{
+        const flight=card.cloneNode(true);flight.removeAttribute('data-seat');flight.tabIndex=-1;
+        flight.setAttribute('aria-hidden','true');
+        Object.assign(flight.style,{position:'fixed',left:source.left+'px',top:source.top+'px',width:source.width+'px',height:source.height+'px',transform:'none',pointerEvents:'none',zIndex:100});
+        document.body.append(flight);card.style.visibility='hidden';
+        try{await flight.animate([{translate:'0 0',opacity:.8},{translate:`${target.left-source.left}px ${target.top-source.top}px`,width:target.width+'px',height:target.height+'px',opacity:1}],{duration:360,easing:'cubic-bezier(.2,.8,.25,1)',fill:'forwards'}).finished.catch(()=>{});}finally{flight.remove();card.style.visibility='';}
+      }
+    }
+  }finally{busy=false;render();const placed=[...$('seats').querySelectorAll('.empty-card')].find(el=>el.dataset.seat===id);placed?.focus({preventScroll:true});notify('Seat reserved Empty. Click it to return Empty to Limbo.');}
+}
 async function releaseEmptySeat(card,id){
   if(emptyInteractionBlocked())return;
   const from=card.getBoundingClientRect(),to=$('emptySupply').getBoundingClientRect(),flight=card.cloneNode(true);
-  Object.assign(arrangement(),EmptySeats.release(arrangement(),id));delete arrangement().grouping;
+  Object.assign(arrangement(),EmptySeats.release(arrangement(),id));
   busy=true;render();
   try{
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches){

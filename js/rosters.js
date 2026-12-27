@@ -1,8 +1,8 @@
 (function(root){
   const key=name=>name.normalize('NFKC').toLocaleLowerCase().replace(/[\s_\-–—]+/g,'');
-  const hasRules=c=>Object.keys(c.distribution||{}).length>0||Object.values(c.avoidance||{}).some(ids=>ids.length)||c.students.some(p=>p.defaultLimbo||p.rules&&(p.rules.front||p.rules.apart||p.rules.together));
+  const hasRules=c=>c.keepSeatsWhenGrouping===false||Object.keys(c.distribution||{}).length>0||Object.values(c.avoidance||{}).some(ids=>ids.length)||c.students.some(p=>p.defaultLimbo||p.rules&&(p.rules.front||p.rules.apart||p.rules.together));
   function merge(old,incoming){
-    const fresh=structuredClone(incoming);fresh.id=old.id;if(old.distribution)fresh.distribution=structuredClone(old.distribution);if(old.avoidance)fresh.avoidance=structuredClone(old.avoidance);
+    const fresh=structuredClone(incoming);fresh.id=old.id;if(old.distribution)fresh.distribution=structuredClone(old.distribution);if(old.avoidance)fresh.avoidance=structuredClone(old.avoidance);if(old.keepSeatsWhenGrouping!==undefined)fresh.keepSeatsWhenGrouping=old.keepSeatsWhenGrouping;
     for(const p of fresh.students){
       const matches=old.students.filter(s=>s.name===p.name);
       if(matches.length===1&&fresh.students.filter(s=>s.name===p.name).length===1){p.id=matches[0].id;if(matches[0].defaultLimbo!==undefined)p.defaultLimbo=matches[0].defaultLimbo;if(matches[0].rules)p.rules=structuredClone(matches[0].rules);}
@@ -38,7 +38,7 @@
   function applyDefaultLimbo(a,oldRoster,newRoster){
     const enabled=newRoster.students.filter(p=>p.defaultLimbo&&!oldRoster.students.find(old=>old.id===p.id)?.defaultLimbo).map(p=>p.id);
     for(const id of enabled){delete a.positions[id];if(!a.limbo.includes(id))a.limbo.push(id);}
-    if(enabled.length){a.autoLimbo=(a.autoLimbo||[]).filter(id=>!enabled.includes(id));delete a.grouping;}
+    if(enabled.length)a.autoLimbo=(a.autoLimbo||[]).filter(id=>!enabled.includes(id));
   }
   const api={key,merge,repair,freshArrangement,applyDefaultLimbo};if(typeof module!=='undefined')module.exports=api;else root.RosterData=api;
 })(globalThis);
