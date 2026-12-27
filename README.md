@@ -2,13 +2,15 @@
 
 A dependency-free, offline HTML/CSS/JavaScript classroom seating tool.
 
+See [CHANGELOG.md](CHANGELOG.md) for updates since the initial release.
+
 ## Open it
 
 Open `index.html` in a modern browser. Keep the other files in their current relative locations. No installation, server, or internet connection is required. Name edits and teacher settings save directly in this browser; they do not write to project files or prompt for a replacement JavaScript file. Use **Files & data → Export backup** for a portable JSON copy, and **Restore backup** on another browser or computer.
 
 For development, `python3 scripts/serve.py` can still serve the app locally. Browser storage at that address is separate from direct-file storage; use export/restore to transfer your data.
 
-Class, layout, and mode controls remain visible in the command bar. Hover over it or click **More tools** to open teacher settings, scramble animation, saved seating, and Files & data. Choose **Files & data → Import class .txt files**, select one or several rosters, select a layout, then click **Assign Seats**. **Try a sample class** provides 24 fictional students.
+Class, layout, and mode controls remain visible in the command bar. Hover over it or click **More options** to open teacher settings, scramble animation, saved seating, and Files & data. Choose **Files & data → Import class .txt files**, select one or several rosters, select a layout, then click **Assign Seats**. **Try a sample class** provides 24 fictional students.
 
 - Use the expand icon in the classroom’s top-right corner to fill the app window with the classroom. Assign Seats remains inside the classroom; Limbo and the surrounding controls are hidden. Click names to dismiss them into hidden Limbo, or drag names to swap as usual. Restore with the corner icon or Escape (after any active animation finishes) to access Limbo again. The maximized board fills the available width and height, with Assign Seats floating in the central aisle instead of occupying a header row. Hexagon tables, card dimensions, and seat offsets enlarge by another 20% in this view. Normal view retains its original geometry.
 - **Scramble animation** replaces the former Name mode selector. **Random** is the default; explicitly saved animation choices are preserved. The ten animations are Down-up, Spin Out, Ping Pong, Zig Zag, Explosion, Whirlwind, Stack and Deal, Teleport, Orbit, and Rainfall. **Random** is first in the list and chooses once per scramble, excluding the last animation played in the current session (including a manually selected animation). The selection persists in browser storage and backups. Animation changes only the path to the assigned seats; Empty reservations remain fixed. Reduced-motion preferences skip these animations.
@@ -129,7 +131,7 @@ Restoring verifies roster IDs and layout geometry, then restores the exact saved
 
 ## Teacher settings
 
-Select a class, then open **More tools → Teacher settings** in the command bar. This modal is unavailable in maximized view; no rule markers appear on student cards. There is no PIN.
+Select a class, then open **More options → Teacher settings** in the command bar. This modal is unavailable in maximized view; no rule markers appear on student cards. There is no PIN.
 
 - **Limbo default:** the far-right checkbox starts that student in manual Limbo in fresh class/layout arrangements, including after refresh. Checking it also moves the student into Limbo in existing session arrangements when settings are saved. Manually returning the student overrides the default for that arrangement; unchecking does not automatically return them. Named seating restores the exact saved positions and Limbo. This preference follows student IDs, survives roster reimports, and is included in backups. Clear all rules also clears these defaults.
 - **Info tooltips:** hover or keyboard-focus the ⓘ buttons beside Front half, Keep Apart, Keep Together, and Limbo. Touch users can tap them; Escape dismisses the tooltip. Required seating rules still take precedence over the Keep Together preference.

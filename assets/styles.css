@@ -255,7 +255,7 @@ body{background:var(--paper);padding-top:82px}
 #emptyTray p{margin-bottom:0}
 #groupPanels{position:absolute;inset:0;pointer-events:none}
 .group-panel{position:absolute;border:2px solid color-mix(in srgb,var(--group-color),#698793 35%);border-radius:14px;background:color-mix(in srgb,var(--group-color),white 72%);padding:10px;text-align:center}
-.group-panel strong{font-size:clamp(12px,1.65cqw,23px);color:#223f52}
+.group-panel .group-title{font-size:clamp(12px,1.65cqw,23px);color:#223f52}
 body.group-clustered #desks .desk{opacity:.08;transition:opacity .3s}
 body.group-clustered #seats .seat,body.group-clustered #seats .empty-card{opacity:0;pointer-events:none;transition:opacity .3s}
 body.group-clustered #emptyTray{display:none}
@@ -305,12 +305,15 @@ body{padding-top:124px}
 @media(max-width:650px){#board.board-unconfigured{min-height:420px;aspect-ratio:auto}}
 
 /* Make the primary action read as the brightest control in the room. */
-#assign:not(:disabled){background-color:#11aeba;box-shadow:0 4px 0 #087783,0 6px 18px #0d929a44;color:#fff}
+#assign:not(:disabled){background-color:#11aeba;background-image:linear-gradient(110deg,transparent 42%,rgba(255,255,255,.34) 49%,rgba(255,255,255,.1) 53%,transparent 60%);background-size:300% 100%;background-position:100% 0;box-shadow:0 4px 0 #087783,0 6px 18px #0d929a44;color:#fff;animation:assign-shine 3s linear infinite}
+@keyframes assign-shine{0%,5%{background-position:100% 0}28%,100%{background-position:0 0}}
 #assign:hover:not(:disabled){background-color:#0bbdca}
 #assign:disabled{box-shadow:0 4px 0 #96a3ab}
 .classroom-expanded .room-toolbar #assign:disabled{box-shadow:0 3px 0 #96a3ab}
 .room-toolbar .action-controls{position:relative;z-index:11}
 .classroom-expanded .room-toolbar .action-controls{position:absolute}
+/* Keep the fixed navigation above room actions while the page scrolls. */
+.menu-shell{z-index:100}
 .mode-tabs-label{color:#71858d}
 
 /* The front marker is plain directional text until the teacher calls it out. */
@@ -330,4 +333,4 @@ body.classroom-expanded #classInfo{left:50%;right:auto;top:10px;width:max-conten
 @media(max-width:650px){.room-toolbar .front,.classroom-expanded .room-toolbar .front{min-width:155px;font-size:14px}.room-toolbar .front[aria-pressed="true"],.classroom-expanded .room-toolbar .front[aria-pressed="true"]{min-width:185px;font-size:19px}}
 @media(max-width:850px){body.classroom-expanded #classInfo{top:57px;max-width:calc(100% - 24px)}}
 @media(max-width:650px){.room-toolbar .front[data-front-state="muted"],.classroom-expanded .room-toolbar .front[data-front-state="muted"]{min-width:155px;font-size:12px}}
-@media(prefers-reduced-motion:reduce){.front[aria-pressed="true"]{animation:none}}
+@media(prefers-reduced-motion:reduce){.front[aria-pressed="true"],#assign:not(:disabled){animation:none}#assign:not(:disabled){background-image:none}}

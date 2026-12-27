@@ -36,7 +36,7 @@ test('leaving the header closes Files & data and nested options without affectin
  const h=setup();h.headerListeners.pointerleave({pointerType:'touch'});assert.ok(h.details.every(d=>d.open));
  h.headerListeners.pointerleave({pointerType:'mouse'});assert.ok(h.details.every(d=>!d.open));
 });
-test('More tools toggles the command shelf',()=>{
+test('More options toggles the command shelf',()=>{
  const h=setup();h.toggleListeners.click();assert.ok(h.classes.has('menu-open'));assert.equal(h.toggle.attributes['aria-expanded'],'true');
  h.toggleListeners.click();assert.ok(!h.classes.has('menu-open'));assert.equal(h.toggle.attributes['aria-expanded'],'false');
 });

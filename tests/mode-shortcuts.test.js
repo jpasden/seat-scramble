@@ -15,8 +15,8 @@ test('both arrows wrap and repeatedly update the button through the change handl
     assert.equal(app.press(key).prevented,true);assert.equal(app.nodes.mode.value,expected);assert.equal(app.nodes.assign.textContent,label);
   }
   assert.equal(app.changes,6);assert.ok(app.animations.slice(0,-1).every(a=>a.cancelled));
-  assert.equal(app.animations[0].frames[0].translate,'-24px 0');
-  assert.equal(app.animations[1].frames[0].translate,'24px 0');
+  assert.equal(app.animations[0].frames[0].translate,'24px 0');
+  assert.equal(app.animations[1].frames[0].translate,'-24px 0');
 });
 test('editing, dialogs, dragging, busy state and modified keys keep normal behavior',()=>{
   const app=setup();

@@ -47,7 +47,9 @@ function paintGroupCards(){
     panel.style.left=(i%columns*100/columns+.6)+'%';panel.style.top=(Math.floor(i/columns)*100/rows+1)+'%';
     panel.style.width=(100/columns-1.2)+'%';panel.style.height=(100/rows-2)+'%';
     panel.style.setProperty('--group-color',groupColor(i));
-    const title=document.createElement('strong');title.textContent=`Group ${i+1} · ${members.length}`;panel.append(title);panels.append(panel);
+    const title=document.createElement('div');title.className='group-title';
+    const label=document.createElement('strong');label.textContent=`Group ${i+1}`;
+    title.append(label,` (${members.length})`);panel.append(title);panels.append(panel);
     members.forEach((id,index)=>{
       const card=[...$('seats').querySelectorAll('.student')].find(el=>el.dataset.student===id);
       if(!card)return;
@@ -80,7 +82,9 @@ function paintActivityCards(){
   });
   const legend=$('groupLegend');legend.replaceChildren();legend.hidden=!grouping;
   if(grouping)grouping.groups.forEach((members,i)=>{
-    const item=document.createElement('span');item.style.setProperty('--group-color',groupColor(i));item.textContent=`Group ${i+1}: ${members.filter(id=>a.positions[id]).length}`;legend.append(item);
+    const item=document.createElement('span');item.style.setProperty('--group-color',groupColor(i));
+    const label=document.createElement('strong');label.textContent=`Group ${i+1}`;
+    item.append(label,` (${members.filter(id=>a.positions[id]).length})`);legend.append(item);
   });
   paintOrderCards();
   paintGroupCards();

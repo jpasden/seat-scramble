@@ -21,7 +21,8 @@ document.addEventListener('keydown',event=>{
   $('modeAnnouncement').textContent=`${select.value} mode`;
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
     modeSwipe=$('assignWrapper').animate([
-      {translate:`${direction*24}px 0`,opacity:.25},
+      // Enter from the opposite side so the visible motion follows the key.
+      {translate:`${-direction*24}px 0`,opacity:.25},
       {translate:'0 0',opacity:1}
     ],{duration:200,easing:'cubic-bezier(.2,.8,.25,1)'});
   }
